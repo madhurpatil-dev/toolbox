@@ -94,6 +94,10 @@
     flex-direction: column;
     align-items: stretch;
   }
+
+  .clear-weather-btn {
+    align-self: stretch;
+  }
 }
 
 .location-field {
@@ -111,6 +115,7 @@
 }
 
 .clear-weather-btn {
+  align-self: flex-start;
   height: 56px;
   padding: 0 24px;
   font-weight: 500;
