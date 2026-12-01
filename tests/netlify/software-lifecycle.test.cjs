@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { handler } = require('./software-lifecycle.cjs');
+const { handler } = require('../../netlify/functions/software-lifecycle.cjs');
 
 function response(data, status = 200) {
   return {
