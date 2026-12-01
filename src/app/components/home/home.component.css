@@ -423,7 +423,7 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-right: 36px;
+  padding-right: 66px;
 }
 
 .card-icon {
@@ -451,6 +451,7 @@ kbd {
   color: var(--muted);
   font-size: .68rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .card-content {

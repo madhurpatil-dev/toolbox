@@ -110,7 +110,7 @@
   border-radius: 4px;
 }
 
-.get-weather-btn {
+.clear-weather-btn {
   height: 56px;
   padding: 0 24px;
   font-weight: 500;
@@ -120,23 +120,13 @@
   gap: 8px;
 }
 
-.get-weather-btn:hover {
-  background-color: #002984;
-}
-
-.mat-mdc-raised-button:not(:disabled) {
-    color: var(--mat-button-protected-label-text-color);
-    margin-bottom: 21px;
-}
-
-.get-weather-btn:focus {
+.clear-weather-btn:focus {
   outline: 2px solid #757de8;
   outline-offset: 2px;
 }
 
-.get-weather-btn:disabled {
+.clear-weather-btn:disabled {
   opacity: 0.6;
-  margin-bottom: 21px;
 }
 
 .error-message {

@@ -1,4 +1,5 @@
 import { FormControl } from '@angular/forms';
+import { vi } from 'vitest';
 import type { WeatherData } from '../../services/weather.service';
 import { WeatherComponent } from './weather.component';
 
@@ -12,6 +13,9 @@ describe('WeatherComponent', () => {
     Object.defineProperties(component, {
       countrySearchControl: { value: new FormControl('', { nonNullable: true }) },
       citySearchControl: { value: new FormControl('', { nonNullable: true }) },
+      cdr: { value: { detectChanges: vi.fn() } },
+      cityRequestId: { value: 2, writable: true },
+      weatherRequestId: { value: 3, writable: true },
     });
     component.weatherData = {
       temperature: 20,
@@ -51,5 +55,27 @@ describe('WeatherComponent', () => {
 
     expect(component.filteredCountries).toEqual(['India']);
     expect(component.filteredCities).toEqual(['New Delhi', 'New York']);
+  });
+
+  it('clears the selected location, weather data, and pending loading state', () => {
+    component.selectedCountry = 'India';
+    component.selectedCity = 'New Delhi';
+    component.cities = ['New Delhi'];
+    component.isCitiesLoading = true;
+    component.isWeatherLoading = true;
+    component.error = 'Could not load forecast';
+    component.cityLookupMessage = 'City data unavailable';
+    component.chart = null;
+
+    component.clearWeather();
+
+    expect(component.selectedCountry).toBe('');
+    expect(component.selectedCity).toBe('');
+    expect(component.cities).toEqual([]);
+    expect(component.isCitiesLoading).toBe(false);
+    expect(component.isWeatherLoading).toBe(false);
+    expect(component.weatherData).toBeNull();
+    expect(component.error).toBe('');
+    expect(component.cityLookupMessage).toBe('');
   });
 });

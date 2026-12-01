@@ -162,6 +162,20 @@ export class WeatherComponent implements OnInit, OnDestroy {
     this.getWeather();
   }
 
+  clearWeather(): void {
+    this.cityRequestId++;
+    this.selectedCountry = '';
+    this.selectedCity = '';
+    this.cities = [];
+    this.countrySearchControl.setValue('');
+    this.citySearchControl.setValue('');
+    this.isCitiesLoading = false;
+    this.error = '';
+    this.cityLookupMessage = '';
+    this.clearWeatherData();
+    this.cdr.detectChanges();
+  }
+
   private clearWeatherData(): void {
     this.weatherRequestId++;
     this.isWeatherLoading = false;
@@ -269,60 +283,63 @@ export class WeatherComponent implements OnInit, OnDestroy {
   }
 
   async updateChart(): Promise<void> {
-    if (this.weatherData && this.weatherChart) {
-      this.chart?.destroy();
+    const weatherData = this.weatherData;
+    if (!weatherData || !this.weatherChart) return;
 
-      const ctx = this.weatherChart.nativeElement.getContext('2d');
-      if (!ctx) return;
-      this.chartModulePromise ??= import('chart.js/auto');
-      const ChartConstructor = (await this.chartModulePromise).default;
+    this.chart?.destroy();
+    this.chart = null;
 
-      const data = [
-        this.formatTemperature(this.weatherData.temperature),
-        this.formatTemperature(this.weatherData.feelsLike),
-        this.weatherData.humidity,
-        this.weatherData.windSpeed,
-        this.weatherData.uvIndex,
-      ];
-      const labels = [
-        `Temperature (°${this.temperatureUnit})`,
-        `Feels Like (°${this.temperatureUnit})`,
-        'Humidity (%)',
-        'Wind (km/h)',
-        'UV Index',
-      ];
+    const ctx = this.weatherChart.nativeElement.getContext('2d');
+    if (!ctx) return;
+    this.chartModulePromise ??= import('chart.js/auto');
+    const ChartConstructor = (await this.chartModulePromise).default;
+    if (this.weatherData !== weatherData || !this.weatherChart) return;
 
-      this.chart = new ChartConstructor(ctx, {
-        type: 'bar',
-        data: {
-          labels: labels,
-          datasets: [
-            {
-              label: 'Weather Metrics',
-              data: data,
-              backgroundColor: [
-                '#2575fc',
-                '#6a11cb',
-                '#ff7e5f',
-                '#30cfd0',
-                '#ffc371',
-              ],
-              borderColor: '#2c3e50',
-              borderWidth: 1,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: {
-              beginAtZero: true,
-            },
+    const data = [
+      this.formatTemperature(weatherData.temperature),
+      this.formatTemperature(weatherData.feelsLike),
+      weatherData.humidity,
+      weatherData.windSpeed,
+      weatherData.uvIndex,
+    ];
+    const labels = [
+      `Temperature (°${this.temperatureUnit})`,
+      `Feels Like (°${this.temperatureUnit})`,
+      'Humidity (%)',
+      'Wind (km/h)',
+      'UV Index',
+    ];
+
+    this.chart = new ChartConstructor(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Weather Metrics',
+            data: data,
+            backgroundColor: [
+              '#2575fc',
+              '#6a11cb',
+              '#ff7e5f',
+              '#30cfd0',
+              '#ffc371',
+            ],
+            borderColor: '#2c3e50',
+            borderWidth: 1,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
           },
         },
-      });
-    }
+      },
+    });
   }
 
   getWeatherIcon(): string {
