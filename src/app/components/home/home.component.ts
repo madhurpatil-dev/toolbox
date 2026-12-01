@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { ToolPreferencesService } from '../../services/tool-preferences.service';
 
-type ToolCategory = 'Everyday' | 'World' | 'Creative & Files' | 'Text & Data' | 'Converters';
+type ToolCategory = 'Everyday' | 'World' | 'Creative & Files' | 'Text & Data' | 'Converters' | 'Developer';
 type ToolView = 'all' | 'favorites' | 'recent';
 
 interface Service {
@@ -30,6 +30,7 @@ export class HomeComponent {
     'Everyday',
     'Converters',
     'Text & Data',
+    'Developer',
     'Creative & Files',
     'World',
   ];
@@ -138,7 +139,15 @@ export class HomeComponent {
       route: 'weather-service',
       color: '#36b9cc',
       category: 'World',
-    }
+    },
+    {
+      title: 'Software Versions & Lifecycle',
+      description: 'Explore releases, LTS versions, support dates, and end-of-life timelines',
+      image: './assets/toolbox-icon.svg',
+      route: 'software-versions',
+      color: '#087f8c',
+      category: 'Developer',
+    },
   ];
 
   constructor(readonly preferences: ToolPreferencesService) {}
