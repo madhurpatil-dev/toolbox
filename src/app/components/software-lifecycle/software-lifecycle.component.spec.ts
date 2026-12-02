@@ -207,7 +207,18 @@ describe('SoftwareLifecycleComponent', () => {
 
     expect(component.timelineSegments(cycle).map((segment) => segment.kind))
       .toEqual(['active', 'security', 'extended']);
+    expect(component.timelineMarkers(cycle).map((marker) => marker.kind))
+      .toEqual(['release', 'active', 'security', 'extended']);
     expect(component.timelinePosition(cycle.releaseDate)).toBe(0);
+
+    const releaseOnly = release({ name: '2024', releaseDate: '2024-01-01' });
+    component.product = {
+      ...product('runtime'),
+      links: { html: null, releasePolicy: null },
+      releases: [releaseOnly],
+    };
+    expect(component.timelineSegments(releaseOnly)).toEqual([]);
+    expect(component.timelineMarkers(releaseOnly).map((marker) => marker.kind)).toEqual(['release']);
   });
 
   it('creates a share URL that preserves the current catalog filters', async () => {

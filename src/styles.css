@@ -987,6 +987,8 @@ mat-card {
 }
 .lifecycle-page .timeline-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .lifecycle-page .timeline-legend i { width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; }
+.lifecycle-page .legend-release,
+.lifecycle-page .timeline-marker-release { background: #d97706; }
 .lifecycle-page .legend-active,
 .lifecycle-page .timeline-active { background: #2563eb; }
 .lifecycle-page .legend-security,
@@ -1020,15 +1022,25 @@ mat-card {
   border-radius: 999px;
   background: var(--brand-soft);
 }
-.lifecycle-page .timeline-segment { position: absolute; top: 0; height: 100%; min-width: 2px; }
-.lifecycle-page .timeline-release-marker {
+.lifecycle-page .timeline-segment {
   position: absolute;
-  z-index: 1;
-  top: -0.2rem;
-  width: 2px;
-  height: 1.15rem;
-  background: var(--ink);
+  top: 0;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
 }
+.lifecycle-page .timeline-marker {
+  position: absolute;
+  z-index: 2;
+  top: -0.2rem;
+  width: 3px;
+  height: 1.15rem;
+  border-radius: 2px;
+  transform: translateX(-50%);
+}
+.lifecycle-page .timeline-marker-active { background: #2563eb; }
+.lifecycle-page .timeline-marker-security { background: #0f9f8f; }
+.lifecycle-page .timeline-marker-extended { background: #9b6bd3; }
 .lifecycle-page .timeline-release-date { color: var(--muted); font-size: 0.75rem; text-align: right; }
 .lifecycle-page .release-filters { align-items: end; }
 .lifecycle-page .release-filters .select-control { min-width: 9rem; }

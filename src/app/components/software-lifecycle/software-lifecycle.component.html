@@ -565,10 +565,11 @@
             <div class="section-heading">
               <div>
                 <h2 id="timeline-heading">Support timeline</h2>
-                <p>Published release, active support, security support, and extended support dates.</p>
+                <p>Colored bars show support phases; markers show published milestones when full date ranges are unavailable.</p>
               </div>
             </div>
             <div class="timeline-legend" aria-label="Timeline legend">
+              <span><i class="legend-release"></i>Release date</span>
               <span><i class="legend-active"></i>Active support</span>
               <span><i class="legend-security"></i>Security support</span>
               <span><i class="legend-extended"></i>Extended support</span>
@@ -593,8 +594,16 @@
                         [style.left.%]="segment.left"
                         [style.width.%]="segment.width"></span>
                     }
-                    @if (release.releaseDate) {
-                      <span class="timeline-release-marker" [style.left.%]="timelinePosition(release.releaseDate)"></span>
+                    @for (marker of timelineMarkers(release); track marker.kind) {
+                      <span
+                        class="timeline-marker"
+                        [class.timeline-marker-release]="marker.kind === 'release'"
+                        [class.timeline-marker-active]="marker.kind === 'active'"
+                        [class.timeline-marker-security]="marker.kind === 'security'"
+                        [class.timeline-marker-extended]="marker.kind === 'extended'"
+                        [style.left.%]="marker.position"
+                        [attr.title]="marker.kind + ': ' + formatDate(marker.date)"
+                        aria-hidden="true"></span>
                     }
                   </div>
                   <span class="timeline-release-date">{{ formatDate(release.releaseDate) }}</span>
@@ -609,7 +618,10 @@
           <div class="section-heading">
             <div>
               <h2 id="release-heading">Release cycles</h2>
-              <p>Showing {{ filteredReleases.length }} of {{ product.releases.length }} release cycles.</p>
+              <p>
+                Showing {{ filteredReleases.length }} of {{ product.releases.length }} release cycles.
+                Release-note links appear when the source provides a version-specific URL.
+              </p>
             </div>
             <div class="release-filters">
               <label class="select-control">
@@ -676,7 +688,14 @@
                         @if (release.latest; as build) {
                           <span>{{ build.name }}</span>
                           @if (build.link) {
-                            <a class="build-link" [href]="build.link" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Release details for ' + build.name">↗</a>
+                            <a
+                              class="release-notes-link"
+                              [href]="build.link"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              [attr.aria-label]="'Release notes for ' + release.label + ' (' + build.name + ')'">
+                              Release notes ↗
+                            </a>
                           }
                         } @else {
                           <span class="unknown-value">Not reported</span>

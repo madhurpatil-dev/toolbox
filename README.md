@@ -6,7 +6,7 @@ The application uses Angular 22, TypeScript, Angular Material, and RxJS. Unit te
 
 ## Software lifecycle explorer
 
-Browse release timelines, compare versions, track products in a browser-local watchlist, and review stack lifecycle risks. The explorer also includes a curated Angular/Node.js/TypeScript compatibility reference, support and EOL calendar exports, shareable filters, and recent-change history. Lifecycle reminders are checked only while the app is open and fresh product data is loaded.
+Browse release timelines, compare versions, track products in a browser-local watchlist, and review stack lifecycle risks. The explorer also includes version-specific release-note links when the source provides them, a curated Angular/Node.js/TypeScript compatibility reference, support and EOL calendar exports, shareable filters, and recent-change history. Lifecycle reminders are checked only while the app is open and fresh product data is loaded.
 
 ## Development server
 

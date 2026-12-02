@@ -45,6 +45,12 @@ interface TimelineSegment {
   width: number;
 }
 
+interface TimelineMarker {
+  kind: 'release' | 'active' | 'security' | 'extended';
+  date: string;
+  position: number;
+}
+
 interface TimelineBounds {
   start: number;
   end: number;
@@ -460,6 +466,22 @@ export class SoftwareLifecycleComponent {
         left: Math.max(0, ((start - bounds.start) / (bounds.end - bounds.start)) * 100),
         width: Math.min(100, ((end - start) / (bounds.end - bounds.start)) * 100),
       }];
+    });
+  }
+
+  timelineMarkers(release: ReleaseCycle): TimelineMarker[] {
+    const activeEnd = this.firstString([release.eoasFrom, release.supportFrom, release.support]);
+    const securityEnd = this.firstString([release.eolFrom, release.eol]);
+    const milestones: Array<{ kind: TimelineMarker['kind']; date: string | null }> = [
+      { kind: 'release', date: release.releaseDate },
+      { kind: 'active', date: activeEnd },
+      { kind: 'security', date: securityEnd },
+      { kind: 'extended', date: this.firstString([release.eoesFrom]) },
+    ];
+
+    return milestones.flatMap(({ kind, date }) => {
+      if (!date || !Number.isFinite(Date.parse(date))) return [];
+      return [{ kind, date, position: this.timelinePosition(date) }];
     });
   }
 

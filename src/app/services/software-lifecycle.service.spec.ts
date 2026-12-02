@@ -158,7 +158,17 @@ describe('SoftwareLifecycleService', () => {
           label: 'Oracle JDK',
           category: 'lang',
           releases: [
-            { name: '27', isLts: false, isEol: true, eolFrom: '2026-03-31' },
+            {
+              name: '27',
+              isLts: false,
+              isEol: true,
+              eolFrom: '2026-03-31',
+              latest: {
+                name: '27.0.0',
+                date: '2025-01-01',
+                link: 'https://example.com/release-notes/27',
+              },
+            },
             { name: '25', isLts: true, isEol: false, eolFrom: null, eoesFrom: '2033-09-30' },
             { name: '24', eol: null },
           ],
@@ -180,6 +190,7 @@ describe('SoftwareLifecycleService', () => {
     expect(result.value.releases[1].eoesFrom).toBe('2033-09-30');
     expect(result.value.releases[2].isEol).toBeNull();
     expect(result.value.releases[2].eol).toBeNull();
+    expect(result.value.releases[0].latest?.link).toBe('https://example.com/release-notes/27');
   });
 
   it('records fresh product changes locally and ignores stale snapshots', () => {
