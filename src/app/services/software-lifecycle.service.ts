@@ -68,15 +68,92 @@ export interface ProductDetails extends ProductSummary {
   };
 }
 
+export interface ProductChangeEvent {
+  productName: string;
+  productLabel: string;
+  changedAt: string;
+  changes: string[];
+}
+
 interface CacheEntry {
   savedAt: number;
   response: unknown;
 }
 
+interface ReleaseHistorySnapshot {
+  name: string;
+  label: string;
+  fields: Record<string, LifecycleValue>;
+}
+
+interface ProductHistorySnapshot {
+  savedAt: number;
+  releases: ReleaseHistorySnapshot[];
+}
+
 type Parser<T> = (value: unknown) => T;
+
+const HISTORY_STORAGE_KEY = `${CACHE_PREFIX}recent-changes`;
+const HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const HISTORY_LIMIT = 30;
+const HISTORY_FIELDS = [
+  { key: 'releaseDate', label: 'release date' },
+  { key: 'isLts', label: 'LTS status' },
+  { key: 'latestBuild', label: 'latest build' },
+  { key: 'activeSupport', label: 'active support date' },
+  { key: 'securityEol', label: 'security support / EOL date' },
+  { key: 'extendedSupport', label: 'extended support date' },
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseHistorySnapshot(value: unknown): ProductHistorySnapshot | null {
+  if (!isRecord(value) || typeof value['savedAt'] !== 'number'
+    || !Number.isFinite(value['savedAt']) || !Array.isArray(value['releases'])) {
+    return null;
+  }
+
+  const releases: ReleaseHistorySnapshot[] = [];
+  for (const item of value['releases']) {
+    if (!isRecord(item) || typeof item['name'] !== 'string'
+      || typeof item['label'] !== 'string' || !isRecord(item['fields'])) {
+      return null;
+    }
+
+    const fields: Record<string, LifecycleValue> = {};
+    for (const { key } of HISTORY_FIELDS) {
+      const field = item['fields'][key];
+      if (field !== null && typeof field !== 'string' && typeof field !== 'boolean') return null;
+      fields[key] = field;
+    }
+    releases.push({ name: item['name'], label: item['label'], fields });
+  }
+
+  return { savedAt: value['savedAt'], releases };
+}
+
+function parseChangeEvents(value: unknown): ProductChangeEvent[] {
+  if (!Array.isArray(value)) return [];
+  const events: ProductChangeEvent[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || typeof item['productName'] !== 'string'
+      || typeof item['productLabel'] !== 'string' || typeof item['changedAt'] !== 'string'
+      || !Number.isFinite(Date.parse(item['changedAt'])) || !Array.isArray(item['changes'])) {
+      continue;
+    }
+
+    const changes = item['changes'].filter((change): change is string => typeof change === 'string');
+    if (changes.length !== item['changes'].length) continue;
+    events.push({
+      productName: item['productName'],
+      productLabel: item['productLabel'],
+      changedAt: item['changedAt'],
+      changes,
+    });
+  }
+  return events;
 }
 
 function readString(value: unknown): string | null {
@@ -267,6 +344,51 @@ export class SoftwareLifecycleService {
     return this.request('adapter', product, `adapter:${product}`, parseProductDetails);
   }
 
+  recordProductSnapshot(product: ProductDetails, stale: boolean): ProductChangeEvent | null {
+    if (stale) return null;
+
+    try {
+      const storage = this.document.defaultView?.localStorage;
+      if (!storage) return null;
+
+      const now = Date.now();
+      const snapshotKey = `${CACHE_PREFIX}history:${product.name}`;
+      const previous = parseHistorySnapshot(this.readJson(storage.getItem(snapshotKey)));
+      const snapshot = this.createHistorySnapshot(product, now);
+      storage.setItem(snapshotKey, JSON.stringify(snapshot));
+      if (!previous || now - previous.savedAt > HISTORY_MAX_AGE_MS) return null;
+
+      const changes = this.diffProductSnapshot(previous, snapshot);
+      if (!changes.length) return null;
+
+      const event: ProductChangeEvent = {
+        productName: product.name,
+        productLabel: product.label,
+        changedAt: new Date(now).toISOString(),
+        changes,
+      };
+      const recent = this.readRecentChangesFrom(storage)
+        .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS);
+      storage.setItem(HISTORY_STORAGE_KEY, JSON.stringify([event, ...recent].slice(0, HISTORY_LIMIT)));
+      return event;
+    } catch {
+      return null;
+    }
+  }
+
+  getRecentChanges(): ProductChangeEvent[] {
+    try {
+      const storage = this.document.defaultView?.localStorage;
+      if (!storage) return [];
+      const now = Date.now();
+      const changes = this.readRecentChangesFrom(storage)
+        .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS);
+      return changes.slice(0, HISTORY_LIMIT);
+    } catch {
+      return [];
+    }
+  }
+
   private request<T>(
     action: string,
     product: string | undefined,
@@ -334,5 +456,81 @@ export class SoftwareLifecycleService {
     } catch {
       // The in-memory cache still supports this session if browser storage is unavailable.
     }
+  }
+
+  private createHistorySnapshot(product: ProductDetails, savedAt: number): ProductHistorySnapshot {
+    return {
+      savedAt,
+      releases: product.releases.map((release) => ({
+        name: release.name,
+        label: release.label,
+        fields: {
+          releaseDate: release.releaseDate,
+          isLts: release.isLts,
+          latestBuild: release.latest?.name ?? null,
+          activeSupport: this.firstValue([release.eoasFrom, release.supportFrom, release.support]),
+          securityEol: this.firstValue([release.eolFrom, release.eol, release.isEol]),
+          extendedSupport: this.firstValue([release.eoesFrom, release.isEoes]),
+        },
+      })),
+    };
+  }
+
+  private diffProductSnapshot(
+    previous: ProductHistorySnapshot,
+    current: ProductHistorySnapshot,
+  ): string[] {
+    const previousReleases = new Map(previous.releases.map((release) => [release.name, release]));
+    const currentReleases = new Map(current.releases.map((release) => [release.name, release]));
+    const changes: string[] = [];
+
+    for (const release of current.releases) {
+      const oldRelease = previousReleases.get(release.name);
+      if (!oldRelease) {
+        changes.push(`${release.label}: release cycle added`);
+        continue;
+      }
+
+      for (const { key, label } of HISTORY_FIELDS) {
+        const oldValue = oldRelease.fields[key] ?? null;
+        const newValue = release.fields[key] ?? null;
+        if (oldValue !== newValue) {
+          changes.push(
+            `${release.label}: ${label} changed from ${this.historyValue(oldValue)} to ${this.historyValue(newValue)}`,
+          );
+        }
+      }
+    }
+
+    for (const release of previous.releases) {
+      if (!currentReleases.has(release.name)) {
+        changes.push(`${release.label}: release cycle removed`);
+      }
+    }
+
+    return changes.slice(0, 20);
+  }
+
+  private firstValue(values: LifecycleValue[]): LifecycleValue {
+    return values.find((value) => value !== null) ?? null;
+  }
+
+  private historyValue(value: LifecycleValue): string {
+    if (value === null) return 'not reported';
+    if (typeof value === 'boolean') return value ? 'yes' : 'no';
+    return value;
+  }
+
+  private readJson(value: string | null): unknown {
+    if (!value) return null;
+    try {
+      return JSON.parse(value) as unknown;
+    } catch {
+      return null;
+    }
+  }
+
+  private readRecentChangesFrom(storage: Storage): ProductChangeEvent[] {
+    return parseChangeEvents(this.readJson(storage.getItem(HISTORY_STORAGE_KEY)));
   }
 }

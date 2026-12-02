@@ -5,10 +5,40 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { ProductSummary, SoftwareLifecycleService } from './software-lifecycle.service';
+import { ProductDetails, ProductSummary, SoftwareLifecycleService } from './software-lifecycle.service';
 
 const sourceUrl = 'https://endoflife.date/products';
 const lastChecked = '2026-03-19T10:00:00.000Z';
+
+function productDetails(latestBuild: string): ProductDetails {
+  return {
+    name: 'nodejs',
+    label: 'Node.js',
+    category: 'lang',
+    tags: ['language'],
+    aliases: [],
+    links: { html: null, releasePolicy: null },
+    releases: [{
+      name: '24',
+      label: '24',
+      codename: null,
+      releaseDate: '2025-05-06',
+      isLts: true,
+      ltsFrom: null,
+      isEol: false,
+      isEoas: null,
+      isEoes: null,
+      isMaintained: null,
+      latest: { name: latestBuild, date: null, link: null },
+      support: null,
+      supportFrom: null,
+      eoasFrom: '2026-10-20',
+      eol: null,
+      eolFrom: '2028-04-30',
+      eoesFrom: null,
+    }],
+  };
+}
 
 describe('SoftwareLifecycleService', () => {
   let service: SoftwareLifecycleService;
@@ -150,5 +180,15 @@ describe('SoftwareLifecycleService', () => {
     expect(result.value.releases[1].eoesFrom).toBe('2033-09-30');
     expect(result.value.releases[2].isEol).toBeNull();
     expect(result.value.releases[2].eol).toBeNull();
+  });
+
+  it('records fresh product changes locally and ignores stale snapshots', () => {
+    expect(service.recordProductSnapshot(productDetails('24.0.0'), false)).toBeNull();
+    expect(service.recordProductSnapshot(productDetails('24.0.9'), true)).toBeNull();
+
+    const change = service.recordProductSnapshot(productDetails('24.0.1'), false);
+
+    expect(change?.changes).toContain('24: latest build changed from 24.0.0 to 24.0.1');
+    expect(service.getRecentChanges()).toEqual([change]);
   });
 });

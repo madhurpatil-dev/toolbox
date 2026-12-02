@@ -55,6 +55,39 @@
         </label>
       </div>
 
+      <div class="lifecycle-actions">
+        <button type="button" class="button button-secondary" (click)="copyShareLink()">Share current filters</button>
+        @if (shareMessage) {
+          <p class="action-message" role="status">{{ shareMessage }}</p>
+        }
+        @if (shareUrlValue) {
+          <label class="share-link-field">
+            <span>Shareable catalog link</span>
+            <input type="url" [value]="shareUrlValue" readonly>
+          </label>
+        }
+      </div>
+
+      @if (recentChanges.length) {
+        <section class="recent-changes" aria-labelledby="recent-changes-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="recent-changes-heading">Recently changed</h2>
+              <p>Changes observed in this browser when fresh product data was checked.</p>
+            </div>
+          </div>
+          <ul class="recent-change-list">
+            @for (event of recentChanges; track event.productName + event.changedAt) {
+              <li>
+                <a [routerLink]="['/software-versions', event.productName]">{{ event.productLabel }}</a>
+                <time [attr.datetime]="event.changedAt">{{ formatChangeDate(event.changedAt) }}</time>
+                <span>{{ event.changes.join(' · ') }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       @if (isCatalogLoading) {
         <div class="loading-state" role="status"><span class="loader" aria-hidden="true"></span>Loading the software catalog…</div>
       } @else if (catalogError) {
@@ -186,7 +219,17 @@
 
         <div class="checked-line">
           <span>Last checked {{ formatDate(lastChecked) }}</span>
+          @if (detailSourceUrl) {
+            <a [href]="detailSourceUrl" target="_blank" rel="noopener noreferrer">{{ detailSourceLabel || 'Data source' }} ↗</a>
+          }
         </div>
+
+        @if (productChange) {
+          <p class="notice notice-info" role="status">
+            This browser observed a product update on {{ formatChangeDate(productChange.changedAt) }}:
+            {{ productChange.changes.join(' · ') }}.
+          </p>
+        }
 
         <section class="summary-section" aria-labelledby="summary-heading">
           <div class="section-heading">
@@ -235,11 +278,95 @@
           }
         </section>
 
+        <section class="lifecycle-actions detail-actions" aria-label="Share and export release data">
+          <div class="action-buttons">
+            <button type="button" class="button button-secondary" (click)="copyShareLink()">Share this view</button>
+            <button type="button" class="button button-secondary" (click)="downloadReleaseData('csv')">Download CSV</button>
+            <button type="button" class="button button-secondary" (click)="downloadReleaseData('json')">Download JSON</button>
+          </div>
+          @if (shareMessage) {
+            <p class="action-message" role="status">{{ shareMessage }}</p>
+          }
+          @if (shareUrlValue) {
+            <label class="share-link-field">
+              <span>Shareable product link</span>
+              <input type="url" [value]="shareUrlValue" readonly>
+            </label>
+          }
+          @if (exportMessage) {
+            <p class="action-message" role="status">{{ exportMessage }}</p>
+          }
+        </section>
+
+        @if (timelineReleases.length) {
+          <section class="timeline-section" aria-labelledby="timeline-heading">
+            <div class="section-heading">
+              <div>
+                <h2 id="timeline-heading">Support timeline</h2>
+                <p>Published release, active support, security support, and extended support dates.</p>
+              </div>
+            </div>
+            <div class="timeline-legend" aria-label="Timeline legend">
+              <span><i class="legend-active"></i>Active support</span>
+              <span><i class="legend-security"></i>Security support</span>
+              <span><i class="legend-extended"></i>Extended support</span>
+            </div>
+            @if (timelineBounds; as bounds) {
+              <div class="timeline-axis" aria-hidden="true">
+                <span>{{ formatTimestamp(bounds.start) }}</span>
+                <span>{{ formatTimestamp(bounds.end) }}</span>
+              </div>
+            }
+            <div class="timeline-list">
+              @for (release of timelineReleases; track release.name) {
+                <div class="timeline-row">
+                  <span class="timeline-label">{{ release.label }}</span>
+                  <div class="timeline-track" role="img" [attr.aria-label]="timelineDescription(release)">
+                    @for (segment of timelineSegments(release); track segment.kind) {
+                      <span
+                        class="timeline-segment"
+                        [class.timeline-active]="segment.kind === 'active'"
+                        [class.timeline-security]="segment.kind === 'security'"
+                        [class.timeline-extended]="segment.kind === 'extended'"
+                        [style.left.%]="segment.left"
+                        [style.width.%]="segment.width"></span>
+                    }
+                    @if (release.releaseDate) {
+                      <span class="timeline-release-marker" [style.left.%]="timelinePosition(release.releaseDate)"></span>
+                    }
+                  </div>
+                  <span class="timeline-release-date">{{ formatDate(release.releaseDate) }}</span>
+                </div>
+              }
+            </div>
+            <p class="timeline-note">Only dates published by the data source are shown; missing milestones remain blank.</p>
+          </section>
+        }
+
         <section class="release-section" aria-labelledby="release-heading">
           <div class="section-heading">
             <div>
               <h2 id="release-heading">Release cycles</h2>
-              <p>{{ product.releases.length }} {{ product.releases.length === 1 ? 'cycle' : 'cycles' }} available.</p>
+              <p>Showing {{ filteredReleases.length }} of {{ product.releases.length }} release cycles.</p>
+            </div>
+            <div class="release-filters">
+              <label class="select-control">
+                <span>Lifecycle view</span>
+                <select [value]="eolView" (change)="onEolViewChange($event)">
+                  <option value="all">All releases</option>
+                  <option value="upcoming">EOL approaching</option>
+                </select>
+              </label>
+              @if (eolView === 'upcoming') {
+                <label class="select-control">
+                  <span>EOL within</span>
+                  <select [value]="eolWindowDays" (change)="onEolWindowChange($event)">
+                    @for (window of eolWindows; track window) {
+                      <option [value]="window">{{ window }} days</option>
+                    }
+                  </select>
+                </label>
+              }
             </div>
           </div>
           @if (product.releases.length) {
@@ -247,6 +374,7 @@
               <table class="release-table">
                 <thead>
                   <tr>
+                    <th scope="col">Compare</th>
                     <th scope="col">Version</th>
                     <th scope="col">LTS</th>
                     <th scope="col">Latest patch / build</th>
@@ -258,8 +386,15 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (release of product.releases; track release.name) {
+                  @for (release of filteredReleases; track release.name) {
                     <tr [class.row-eol]="eolStatus(release) === 'past'" [class.row-soon]="eolStatus(release) === 'soon'">
+                      <td>
+                        <input
+                          type="checkbox"
+                          [checked]="selectedComparisonCycles.includes(release.name)"
+                          [attr.aria-label]="'Compare ' + release.label"
+                          (change)="toggleComparedRelease(release.name)">
+                      </td>
                       <th scope="row">
                         <strong>{{ release.label }}</strong>
                         @if (release.codename) {
@@ -295,11 +430,54 @@
                 </tbody>
               </table>
             </div>
+            @if (eolView === 'upcoming' && !filteredReleases.length) {
+              <div class="empty-state" role="status">
+                <h3>No approaching EOL dates</h3>
+                <p>No release has a published end-of-life date within {{ eolWindowDays }} days.</p>
+              </div>
+            }
           } @else {
             <div class="empty-state" role="status">
               <h3>No release cycles listed</h3>
               <p>{{ detailIsAdapter ? 'No stable releases are currently listed for this additional product.' : 'No release-cycle data is currently listed for this product.' }}</p>
             </div>
+          }
+          @if (selectedComparisonCycles.length) {
+            <section class="comparison-section" aria-labelledby="comparison-heading">
+              <div class="section-heading">
+                <div>
+                  <h3 id="comparison-heading">Compare release cycles</h3>
+                  <p>Select up to three cycles using the checkboxes in the table.</p>
+                </div>
+                <button type="button" class="button button-secondary" (click)="clearComparedReleases()">Clear selection</button>
+              </div>
+              @if (comparedReleases.length >= 2) {
+                <div class="table-scroll">
+                  <table class="comparison-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Lifecycle detail</th>
+                        @for (release of comparedReleases; track release.name) {
+                          <th scope="col">{{ release.label }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of comparisonRows; track row.label) {
+                        <tr>
+                          <th scope="row">{{ row.label }}</th>
+                          @for (value of row.values; track $index) {
+                            <td>{{ value }}</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="subtle-text">Select one more release cycle to compare them side by side.</p>
+              }
+            </section>
           }
         </section>
       </section>

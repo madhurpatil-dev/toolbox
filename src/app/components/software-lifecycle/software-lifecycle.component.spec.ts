@@ -68,6 +68,8 @@ describe('SoftwareLifecycleComponent', () => {
     const service = {
       getProducts: vi.fn(() => of(result(products))),
       getOfficialAdapters: vi.fn(() => of(result([]))),
+      getRecentChanges: vi.fn(() => []),
+      recordProductSnapshot: vi.fn(() => null),
     } as unknown as SoftwareLifecycleService;
 
     await TestBed.configureTestingModule({
@@ -127,5 +129,84 @@ describe('SoftwareLifecycleComponent', () => {
     expect(component.eolStatus(release({ eol: true }))).toBe('past');
     expect(component.eolStatus(release({ eol: false }))).toBe('supported');
     expect(component.eolStatus(release({ eol: null }))).toBe('unknown');
+  });
+
+  it('filters releases by the selected upcoming EOL window', () => {
+    const component = fixture.componentInstance;
+    const nearDate = new Date(Date.now() + 20 * 86400000).toISOString();
+    const laterDate = new Date(Date.now() + 60 * 86400000).toISOString();
+    component.product = {
+      ...product('runtime'),
+      links: { html: null, releasePolicy: null },
+      releases: [
+        release({ name: 'near', label: 'Near', eolFrom: nearDate }),
+        release({ name: 'later', label: 'Later', eolFrom: laterDate }),
+        release({ name: 'unknown', label: 'Unknown' }),
+      ],
+    };
+    component.eolView = 'upcoming';
+    component.eolWindowDays = 30;
+
+    expect(component.filteredReleases.map((item) => item.name)).toEqual(['near']);
+    component.eolWindowDays = 90;
+    expect(component.filteredReleases.map((item) => item.name)).toEqual(['near', 'later']);
+  });
+
+  it('compares no more than three release cycles and exports the filtered cycles as CSV', () => {
+    const component = fixture.componentInstance;
+    component.product = {
+      ...product('runtime'),
+      links: { html: null, releasePolicy: null },
+      releases: ['1', '2', '3', '4'].map((name) => release({
+        name,
+        label: `Version ${name}`,
+        isLts: name === '1',
+      })),
+    };
+
+    component.toggleComparedRelease('1');
+    component.toggleComparedRelease('2');
+    expect(component.comparisonRows[0].values).toEqual(['Yes', 'No']);
+    component.toggleComparedRelease('3');
+    component.toggleComparedRelease('4');
+
+    expect(component.selectedComparisonCycles).toEqual(['1', '2', '3']);
+    expect(component.shareMessage).toContain('up to 3');
+    expect(component.releaseCsv()).toContain('"Version 4"');
+  });
+
+  it('builds timeline segments from published milestone dates only', () => {
+    const component = fixture.componentInstance;
+    const cycle = release({
+      name: '2025',
+      label: '2025',
+      releaseDate: '2025-01-01',
+      supportFrom: '2026-01-01',
+      eolFrom: '2027-01-01',
+      eoesFrom: '2028-01-01',
+    });
+    component.product = {
+      ...product('runtime'),
+      links: { html: null, releasePolicy: null },
+      releases: [cycle],
+    };
+
+    expect(component.timelineSegments(cycle).map((segment) => segment.kind))
+      .toEqual(['active', 'security', 'extended']);
+    expect(component.timelinePosition(cycle.releaseDate)).toBe(0);
+  });
+
+  it('creates a share URL that preserves the current catalog filters', async () => {
+    const component = fixture.componentInstance;
+    component.searchTerm = 'PostgreSQL';
+    component.selectedCategory = 'database';
+    component.selectedTag = 'sql';
+
+    await component.copyShareLink();
+
+    const shareUrl = new URL(component.shareUrlValue);
+    expect(shareUrl.searchParams.get('q')).toBe('PostgreSQL');
+    expect(shareUrl.searchParams.get('category')).toBe('database');
+    expect(shareUrl.searchParams.get('tag')).toBe('sql');
   });
 });
