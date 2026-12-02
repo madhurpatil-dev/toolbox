@@ -430,6 +430,7 @@ h1 {
 .empty-state p {
   margin-bottom: 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .error-state .button {
