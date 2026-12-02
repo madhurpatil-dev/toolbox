@@ -109,7 +109,7 @@ h1 {
 }
 
 .result-count {
-  flex: 0 0 auto;
+  flex: none;
   padding: 7px 12px;
   border: 1px solid #dce5fb;
   border-radius: 999px;
@@ -197,7 +197,6 @@ h1 {
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
-  align-items: stretch;
   gap: 14px;
 }
 
@@ -206,7 +205,6 @@ h1 {
   min-width: 0;
   min-height: 156px;
   flex-direction: column;
-  align-items: stretch;
   gap: 9px;
   padding: 17px;
   border: 1px solid var(--border);
@@ -242,7 +240,7 @@ h1 {
 }
 
 .arrow {
-  flex: 0 0 auto;
+  flex: none;
   color: var(--accent);
   font-size: 1.05rem;
   line-height: 1.2;
@@ -295,7 +293,7 @@ h1 {
 .status-badge {
   display: inline-flex;
   align-items: center;
-  flex: 0 0 auto;
+  flex: none;
   padding: 6px 10px;
   border-radius: 999px;
   background: #edf2ff;
@@ -489,7 +487,6 @@ h1 {
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
   gap: 14px;
 }
 
