@@ -46,21 +46,28 @@ const SAMPLE_RESUME: ResumeDetails = {
   location: 'Toronto, ON',
   website: 'jordanlee.dev',
   linkedin: 'linkedin.com/in/jordanlee',
-  summary: 'Software engineer with 5 years of experience building accessible web applications and reliable developer tools.',
+  summary: 'Product-minded software engineer with 6 years of experience delivering accessible web applications, improving platform performance, and mentoring cross-functional teams. Skilled at taking projects from discovery through launch and measuring their impact.',
   experience: [
     {
       organization: 'Northstar Labs',
       title: 'Senior Software Engineer',
       location: 'Toronto, ON',
       dates: '2022 - Present',
-      details: '- Improved page performance by 35% and mentored a team of four engineers.\n- Led an accessible redesign used by more than 20,000 customers.',
+      details: '- Lead delivery of customer-facing product features from technical design through production release.\n- Reduced initial page load time by 35% by profiling bundles, introducing route-level lazy loading, and optimizing image delivery.\n- Led an accessible redesign of the account experience, improving keyboard task completion and serving more than 20,000 customers.\n- Mentor four engineers through code reviews, pairing sessions, and quarterly development plans.',
     },
     {
       organization: 'Cedar Apps',
       title: 'Frontend Engineer',
       location: 'Toronto, ON',
       dates: '2020 - 2022',
-      details: '- Built and maintained customer-facing products using Angular and TypeScript.',
+      details: '- Built responsive customer-facing features with Angular, TypeScript, and RxJS for a product used by 12,000 monthly customers.\n- Created a shared component library adopted by three product teams, reducing duplicated UI work.\n- Improved release confidence by adding automated component tests and documenting frontend patterns.',
+    },
+    {
+      organization: 'Maple Digital',
+      title: 'Software Engineering Intern',
+      location: 'Toronto, ON',
+      dates: 'May 2019 - Aug 2019',
+      details: '- Developed internal dashboard features and resolved accessibility issues reported by QA.\n- Automated weekly reporting tasks, saving the operations team several hours each month.',
     },
   ],
   education: [
@@ -68,21 +75,28 @@ const SAMPLE_RESUME: ResumeDetails = {
       organization: 'Westlake University',
       title: 'BSc, Computer Science',
       location: 'Toronto, ON',
-      dates: '2020',
-      details: '',
+      dates: '2016 - 2020',
+      details: "- Graduated with distinction; Dean's List, 2018 - 2020.\n- Relevant coursework: algorithms, databases, distributed systems, and human-computer interaction.",
     },
   ],
   projects: [
     {
       organization: 'Accessibility Checker',
-      title: 'TypeScript, Web Workers',
-      location: '',
+      title: 'TypeScript, Angular, Web Workers',
+      location: 'Open source',
       dates: '2024',
-      details: '- Created an offline browser tool used by 2,000+ developers.',
+      details: '- Built a browser-based checker that audits page contrast and labels without uploading page content.\n- Added Web Worker processing and downloadable reports; adopted by more than 2,000 developers.',
+    },
+    {
+      organization: 'Community Budget Planner',
+      title: 'Angular, RxJS, IndexedDB',
+      location: 'Personal project',
+      dates: '2023',
+      details: '- Designed an offline-first budgeting tool with accessible charts and recurring expense summaries.\n- Wrote unit and end-to-end tests for import, validation, and local data recovery.',
     },
   ],
-  skills: 'Languages: TypeScript, JavaScript, HTML, CSS\nFrameworks: Angular, RxJS\nTools: Git, Vitest, Playwright',
-  certifications: 'AWS Certified Cloud Practitioner (2024)',
+  skills: 'Languages: TypeScript, JavaScript, HTML5, CSS3\nFrameworks: Angular, RxJS, Node.js\nTesting: Vitest, Jest, Playwright, accessibility testing\nTools: Git, GitHub Actions, Figma, Chrome DevTools\nPractices: responsive design, WCAG, CI/CD, code review',
+  certifications: 'AWS Certified Cloud Practitioner (2024)\nProfessional Scrum Master I (2023)\nDeque University: Web Accessibility (2022)',
 };
 
 const TEXT_FIELDS: ResumeField[] = [
