@@ -96,7 +96,7 @@ const SAMPLE_RESUME: ResumeDetails = {
     },
   ],
   skills: 'Languages: TypeScript, JavaScript, HTML5, CSS3\nFrameworks: Angular, RxJS, Node.js\nTesting: Vitest, Jest, Playwright, accessibility testing\nTools: Git, GitHub Actions, Figma, Chrome DevTools\nPractices: responsive design, WCAG, CI/CD, code review',
-  certifications: 'AWS Certified Cloud Practitioner (2024)\nProfessional Scrum Master I (2023)\nDeque University: Web Accessibility (2022)',
+  certifications: 'AWS Certified Cloud Practitioner (2024)\nProfessional Scrum Master I (2023)',
 };
 
 const TEXT_FIELDS: ResumeField[] = [
