@@ -1238,6 +1238,14 @@ mat-card {
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+.lifecycle-page .release-build-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  line-height: 1.35;
+}
+.lifecycle-page .release-build-info .build-link { margin-left: 0; white-space: nowrap; }
 
 @media (min-width: 1000px) {
   .lifecycle-page .catalog-filters {

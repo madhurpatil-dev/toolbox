@@ -650,7 +650,6 @@
                   <tr>
                     <th scope="col">Compare</th>
                     <th scope="col">Version</th>
-                    <th scope="col">LTS</th>
                     <th scope="col">Latest patch / build</th>
                     <th scope="col">Release date</th>
                     <th scope="col">Active support through</th>
@@ -676,27 +675,20 @@
                         }
                       </th>
                       <td>
-                        @if (release.isLts === true) {
-                          <span class="lts-badge">LTS</span>
-                        } @else if (release.isLts === false) {
-                          <span>No</span>
-                        } @else {
-                          <span class="unknown-value">Unknown</span>
-                        }
-                      </td>
-                      <td>
                         @if (release.latest; as build) {
-                          <span>{{ build.name }}</span>
-                          @if (build.link) {
-                            <a
-                              class="release-notes-link"
-                              [href]="build.link"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              [attr.aria-label]="'Release notes for ' + release.label + ' (' + build.name + ')'">
-                              Release notes ↗
-                            </a>
-                          }
+                          <div class="release-build-info">
+                            <span>{{ build.name }}</span>
+                            @if (build.link) {
+                              <a
+                                class="build-link release-notes-link"
+                                [href]="build.link"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                [attr.aria-label]="'Release notes for ' + release.label + ' (' + build.name + ')'">
+                                Release notes ↗
+                              </a>
+                            }
+                          </div>
                         } @else {
                           <span class="unknown-value">Not reported</span>
                         }
