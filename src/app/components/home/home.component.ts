@@ -93,6 +93,14 @@ export class HomeComponent {
       category: 'Creative & Files',
     },
     {
+      title: 'Resume LaTeX Studio',
+      description: 'Turn plain-text resume details into editable LaTeX and a private, browser-compiled PDF',
+      image: './assets/toolbox-icon.svg',
+      route: 'resume-latex-studio',
+      color: '#3156d3',
+      category: 'Creative & Files',
+    },
+    {
       title: 'QR & Barcode Studio',
       description: 'Generate QR codes and scan codes locally with camera or image upload',
       image: './assets/toolbox-icon.svg',

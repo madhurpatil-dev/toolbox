@@ -1,0 +1,280 @@
+<main class="resume-studio" [class.dark-theme]="darkTheme()" aria-labelledby="resume-studio-title">
+  <header class="studio-header">
+    <div>
+      <p class="eyebrow">Private, browser-based resume builder</p>
+      <h1 id="resume-studio-title">Resume LaTeX Studio</h1>
+      <p class="intro">Fill in the fields you need, then compile a Jake's Resume-style PDF on your device.</p>
+    </div>
+    <button class="theme-button" type="button" (click)="toggleTheme()" [attr.aria-pressed]="darkTheme()">
+      {{ darkTheme() ? 'Use light theme' : 'Use dark theme' }}
+    </button>
+  </header>
+
+  <div class="privacy-note" role="note">
+    Your resume is processed locally and autosaved only in this browser. Blank optional sections are omitted.
+  </div>
+
+  <div class="studio-layout">
+    <section class="input-panel" aria-labelledby="resume-input-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="resume-input-title">Resume details</h2>
+          <p>Required: your name and at least one Experience, Education, or Projects entry.</p>
+        </div>
+        <button class="text-button" type="button" (click)="loadSample()">Load sample</button>
+      </div>
+
+      <div class="form-fields">
+        <label class="form-field">
+          <span>Full name <strong class="required-label">Required</strong></span>
+          <input type="text" autocomplete="name" [value]="details().name" (input)="onFieldInput('name', $event)" aria-required="true" placeholder="Jordan Lee">
+        </label>
+
+        <fieldset class="field-group">
+          <legend>Contact details <span>Optional</span></legend>
+          <div class="contact-grid">
+            <label class="form-field">
+              <span>Email</span>
+              <input type="email" autocomplete="email" [value]="details().email" (input)="onFieldInput('email', $event)" placeholder="jordan@example.com">
+            </label>
+            <label class="form-field">
+              <span>Phone</span>
+              <input type="tel" autocomplete="tel" [value]="details().phone" (input)="onFieldInput('phone', $event)" placeholder="+1 555 010 2040">
+            </label>
+            <label class="form-field">
+              <span>Location</span>
+              <input type="text" autocomplete="address-level2" [value]="details().location" (input)="onFieldInput('location', $event)" placeholder="City, Country">
+            </label>
+            <label class="form-field">
+              <span>Website</span>
+              <input type="url" [value]="details().website" (input)="onFieldInput('website', $event)" placeholder="jordanlee.dev">
+            </label>
+            <label class="form-field full-width">
+              <span>LinkedIn</span>
+              <input type="url" [value]="details().linkedin" (input)="onFieldInput('linkedin', $event)" placeholder="linkedin.com/in/jordanlee">
+            </label>
+          </div>
+        </fieldset>
+
+        <label class="form-field">
+          <span>Summary <small>Optional</small></span>
+          <textarea rows="3" [value]="details().summary" (input)="onFieldInput('summary', $event)" placeholder="A brief professional introduction"></textarea>
+        </label>
+
+        <section class="entry-section" aria-labelledby="experience-title">
+          <div class="entry-section-heading">
+            <div><h3 id="experience-title">Experience</h3><span>Optional; one of Experience, Education, or Projects is required.</span></div>
+            <button type="button" class="secondary-button" (click)="addEntry('experience')">Add experience</button>
+          </div>
+          @for (entry of details().experience; track $index) {
+            <fieldset class="entry-card">
+              <legend>Experience {{ $index + 1 }}</legend>
+              <div class="entry-grid">
+                <label class="form-field">
+                  <span>Company</span>
+                  <input type="text" [value]="entry.organization" (input)="onEntryInput('experience', $index, 'organization', $event)" [attr.aria-label]="'Company for experience ' + ($index + 1)" placeholder="Company name">
+                </label>
+                <label class="form-field">
+                  <span>Job title</span>
+                  <input type="text" [value]="entry.title" (input)="onEntryInput('experience', $index, 'title', $event)" [attr.aria-label]="'Job title for experience ' + ($index + 1)" placeholder="Software Engineer">
+                </label>
+                <label class="form-field">
+                  <span>Location</span>
+                  <input type="text" [value]="entry.location" (input)="onEntryInput('experience', $index, 'location', $event)" [attr.aria-label]="'Location for experience ' + ($index + 1)" placeholder="City, Country">
+                </label>
+                <label class="form-field">
+                  <span>Dates</span>
+                  <input type="text" [value]="entry.dates" (input)="onEntryInput('experience', $index, 'dates', $event)" [attr.aria-label]="'Dates for experience ' + ($index + 1)" placeholder="2022 - Present">
+                </label>
+                <label class="form-field full-width">
+                  <span>Achievements <small>One per line</small></span>
+                  <textarea rows="3" [value]="entry.details" (input)="onEntryInput('experience', $index, 'details', $event)" [attr.aria-label]="'Achievements for experience ' + ($index + 1)" placeholder="- Improved page performance by 35%"></textarea>
+                </label>
+              </div>
+              <button type="button" class="remove-button" (click)="removeEntry('experience', $index)">Remove experience</button>
+            </fieldset>
+          }
+        </section>
+
+        <section class="entry-section" aria-labelledby="education-title">
+          <div class="entry-section-heading">
+            <div><h3 id="education-title">Education</h3><span>Optional; one of Experience, Education, or Projects is required.</span></div>
+            <button type="button" class="secondary-button" (click)="addEntry('education')">Add education</button>
+          </div>
+          @for (entry of details().education; track $index) {
+            <fieldset class="entry-card">
+              <legend>Education {{ $index + 1 }}</legend>
+              <div class="entry-grid">
+                <label class="form-field">
+                  <span>School</span>
+                  <input type="text" [value]="entry.organization" (input)="onEntryInput('education', $index, 'organization', $event)" [attr.aria-label]="'School for education ' + ($index + 1)" placeholder="University name">
+                </label>
+                <label class="form-field">
+                  <span>Degree</span>
+                  <input type="text" [value]="entry.title" (input)="onEntryInput('education', $index, 'title', $event)" [attr.aria-label]="'Degree for education ' + ($index + 1)" placeholder="BSc, Computer Science">
+                </label>
+                <label class="form-field">
+                  <span>Location</span>
+                  <input type="text" [value]="entry.location" (input)="onEntryInput('education', $index, 'location', $event)" [attr.aria-label]="'Location for education ' + ($index + 1)" placeholder="City, Country">
+                </label>
+                <label class="form-field">
+                  <span>Dates</span>
+                  <input type="text" [value]="entry.dates" (input)="onEntryInput('education', $index, 'dates', $event)" [attr.aria-label]="'Dates for education ' + ($index + 1)" placeholder="2016 - 2020">
+                </label>
+                <label class="form-field full-width">
+                  <span>Honors or details <small>One per line</small></span>
+                  <textarea rows="2" [value]="entry.details" (input)="onEntryInput('education', $index, 'details', $event)" [attr.aria-label]="'Honors and details for education ' + ($index + 1)" placeholder="Honors, coursework, activities"></textarea>
+                </label>
+              </div>
+              <button type="button" class="remove-button" (click)="removeEntry('education', $index)">Remove education</button>
+            </fieldset>
+          }
+        </section>
+
+        <section class="entry-section" aria-labelledby="projects-title">
+          <div class="entry-section-heading">
+            <div><h3 id="projects-title">Projects</h3><span>Optional; one of Experience, Education, or Projects is required.</span></div>
+            <button type="button" class="secondary-button" (click)="addEntry('projects')">Add project</button>
+          </div>
+          @for (entry of details().projects; track $index) {
+            <fieldset class="entry-card">
+              <legend>Project {{ $index + 1 }}</legend>
+              <div class="entry-grid">
+                <label class="form-field">
+                  <span>Project name</span>
+                  <input type="text" [value]="entry.organization" (input)="onEntryInput('projects', $index, 'organization', $event)" [attr.aria-label]="'Name for project ' + ($index + 1)" placeholder="Project name">
+                </label>
+                <label class="form-field">
+                  <span>Technologies or role</span>
+                  <input type="text" [value]="entry.title" (input)="onEntryInput('projects', $index, 'title', $event)" [attr.aria-label]="'Technologies or role for project ' + ($index + 1)" placeholder="TypeScript, Angular">
+                </label>
+                <label class="form-field">
+                  <span>Location <small>Optional</small></span>
+                  <input type="text" [value]="entry.location" (input)="onEntryInput('projects', $index, 'location', $event)" [attr.aria-label]="'Location for project ' + ($index + 1)" placeholder="Remote">
+                </label>
+                <label class="form-field">
+                  <span>Dates <small>Optional</small></span>
+                  <input type="text" [value]="entry.dates" (input)="onEntryInput('projects', $index, 'dates', $event)" [attr.aria-label]="'Dates for project ' + ($index + 1)" placeholder="2024">
+                </label>
+                <label class="form-field full-width">
+                  <span>Description <small>One achievement per line</small></span>
+                  <textarea rows="3" [value]="entry.details" (input)="onEntryInput('projects', $index, 'details', $event)" [attr.aria-label]="'Description for project ' + ($index + 1)" placeholder="- Built an offline tool used by 2,000+ developers"></textarea>
+                </label>
+              </div>
+              <button type="button" class="remove-button" (click)="removeEntry('projects', $index)">Remove project</button>
+            </fieldset>
+          }
+        </section>
+
+        <label class="form-field">
+          <span>Skills <small>Optional; one group or item per line</small></span>
+          <textarea rows="3" [value]="details().skills" (input)="onFieldInput('skills', $event)" placeholder="Languages: TypeScript, JavaScript&#10;Tools: Git, Vitest"></textarea>
+        </label>
+
+        <label class="form-field">
+          <span>Certifications <small>Optional; one per line</small></span>
+          <textarea rows="2" [value]="details().certifications" (input)="onFieldInput('certifications', $event)" placeholder="AWS Certified Cloud Practitioner (2024)"></textarea>
+        </label>
+      </div>
+
+      @if (validationErrors().length) {
+        <aside class="validation-message" aria-label="Required fields">
+          <strong>Complete these required details to compile</strong>
+          <ul>
+            @for (error of validationErrors(); track error) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        </aside>
+      }
+      <div class="input-footer">
+        <span>{{ autoSaveMessage() || 'Autosaves on this device' }}</span>
+        <span>Nothing is sent to a server</span>
+      </div>
+    </section>
+
+    <section class="output-panel" aria-label="LaTeX source and PDF preview">
+      <div class="panel-heading output-heading">
+        <div>
+          <h2>Your resume</h2>
+          <p>Edit the source directly; Compile always uses the code shown here.</p>
+        </div>
+        <div class="action-buttons">
+          <button class="secondary-button" type="button" (click)="downloadTex()">Download .tex</button>
+          <button class="primary-button" type="button" (click)="compile()" [disabled]="compileState() === 'loading' || compileState() === 'compiling'">
+            {{ compileState() === 'loading' || compileState() === 'compiling' ? 'Compiling…' : 'Compile' }}
+          </button>
+        </div>
+      </div>
+
+      @if (compileState() === 'loading' || compileState() === 'compiling') {
+        <div class="progress-panel" role="status" aria-live="polite">
+          <div class="progress-copy">
+            <span>{{ progressMessage() }}</span>
+            @if (compileState() === 'loading') {
+              <span>{{ progress() }}%</span>
+            }
+          </div>
+          <div class="progress-track" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="compileState() === 'compiling' ? 100 : progress()"></span>
+          </div>
+          @if (compileState() === 'loading') {
+            <small>The compiler and TeX files are downloaded once, then cached for offline use.</small>
+          }
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="error-banner" role="alert">
+          <strong>{{ errorLine() ? 'Compilation failed on line ' + errorLine() : 'Compilation issue' }}</strong>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+      @if (compileState() === 'success') {
+        <p class="success-banner" role="status">PDF compiled successfully in your browser.</p>
+      }
+
+      <div class="tab-row" role="tablist" aria-label="Resume output">
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'code'" [class.active]="activeTab() === 'code'" (click)="activeTab.set('code')">
+          LaTeX code
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'preview'" [class.active]="activeTab() === 'preview'" (click)="activeTab.set('preview')">
+          PDF preview
+        </button>
+      </div>
+
+      @if (activeTab() === 'code') {
+        <div class="code-view">
+          <div class="code-toolbar">
+            <span>{{ codeWasEdited() ? 'Edited source' : 'Generated source' }}</span>
+            <button type="button" class="text-button" (click)="copyCode()">Copy code</button>
+          </div>
+          <label class="visually-hidden" for="latex-code">Editable LaTeX source</label>
+          <textarea #codeEditor id="latex-code" class="code-editor" [value]="latexCode()" (input)="onCodeInput($event)" spellcheck="false" wrap="off"></textarea>
+          @if (errorLog()) {
+            <details class="compiler-log" open>
+              <summary>Compiler log</summary>
+              <pre>{{ errorLog() }}</pre>
+            </details>
+          }
+        </div>
+      } @else {
+        <div class="preview-view">
+          @if (pdfUrl()) {
+            <div class="preview-toolbar">
+              <span>Compiled resume</span>
+              <button type="button" class="primary-button" (click)="downloadPdf()">Download PDF</button>
+            </div>
+            <iframe title="Compiled resume PDF preview" [src]="previewUrl()"></iframe>
+          } @else {
+            <div class="empty-preview">
+              <span class="empty-icon" aria-hidden="true">PDF</span>
+              <h3>Your preview will appear here</h3>
+              <p>Compile the resume to see and download its PDF.</p>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</main>

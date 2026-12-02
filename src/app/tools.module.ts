@@ -14,6 +14,7 @@ const routes: Routes = [
   { path: 'unit-converter', loadChildren: () => import('./tools/unit-converter.module').then((module) => module.UnitConverterModule) },
   { path: 'text-diff', loadChildren: () => import('./tools/text-diff.module').then((module) => module.TextDiffModule) },
   { path: 'security-studio', loadChildren: () => import('./tools/security-studio.module').then((module) => module.SecurityStudioModule) },
+  { path: 'resume-latex-studio', loadComponent: () => import('./components/resume-latex-studio/resume-latex-studio.component').then((module) => module.ResumeLatexStudioComponent) },
   { path: 'software-versions', loadChildren: () => import('./tools/software-lifecycle.module').then((module) => module.SoftwareLifecycleModule) },
 ];
 

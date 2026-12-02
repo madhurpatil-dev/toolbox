@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onestoptools-shell-v1';
+const CACHE_NAME = 'onestoptools-shell-v2';
 const APP_SHELL = ['/index.html'];
 
 self.addEventListener('install', (event) => {
@@ -46,7 +46,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (['script', 'style', 'image', 'font'].includes(request.destination)) {
+  if (
+    ['script', 'style', 'image', 'font', 'worker'].includes(request.destination) ||
+    url.pathname.startsWith('/assets/latex-engine/')
+  ) {
     const update = fetch(request).then(async (response) => {
       if (response.ok) {
         const cache = await caches.open(CACHE_NAME);

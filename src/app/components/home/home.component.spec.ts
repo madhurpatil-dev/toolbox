@@ -46,6 +46,7 @@ describe('HomeComponent', () => {
     component.searchTerm = 'creative';
     expect(component.filteredServices.map((service) => service.route)).toEqual([
       'image-studio',
+      'resume-latex-studio',
       'qr-studio',
       'colorpicker',
       'fontconverter',

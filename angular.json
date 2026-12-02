@@ -37,6 +37,16 @@
                 "input": "node_modules/@angular/material/prebuilt-themes",
                 "output": "assets/material"
               },
+              {
+                "glob": "tectonic_wasm.wasm",
+                "input": "node_modules/glyphtex-engine/wasm",
+                "output": "assets/latex-engine"
+              },
+              {
+                "glob": "tectonic-bundle.tar.gz",
+                "input": "node_modules/glyphtex-engine/wasm",
+                "output": "assets/latex-engine"
+              },
               "src/_redirects",
               "src/_headers",
               "src/service-worker.js",
