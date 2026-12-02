@@ -192,6 +192,36 @@ describe('SoftwareLifecycleService', () => {
     expect(service.getRecentChanges()).toEqual([change]);
   });
 
+  it('does not report newly tracked maintenance fields as product changes', () => {
+    service.recordProductSnapshot(productDetails('24.0.0'), false);
+    const key = 'everydaystack-software-lifecycle-v1:history:nodejs';
+    const snapshot = JSON.parse(localStorage.getItem(key)!) as {
+      releases: Array<{ fields: Record<string, unknown> }>;
+    };
+    delete snapshot.releases[0].fields['isMaintained'];
+    localStorage.setItem(key, JSON.stringify(snapshot));
+    const updated = productDetails('24.0.1');
+    updated.releases[0].isMaintained = true;
+
+    const change = service.recordProductSnapshot(updated, false);
+
+    expect(change?.changes).toEqual(['24: latest build changed from 24.0.0 to 24.0.1']);
+  });
+
+  it('hides maintenance-field backfill noise from recent changes', () => {
+    localStorage.setItem('everydaystack-software-lifecycle-v1:recent-changes', JSON.stringify([{
+      productName: 'nodejs',
+      productLabel: 'Node.js',
+      changedAt: new Date().toISOString(),
+      changes: [
+        '24: maintenance status changed from not reported to yes',
+        '22: maintenance status changed from not reported to no',
+      ],
+    }]));
+
+    expect(service.getRecentChanges()).toEqual([]);
+  });
+
   it('stores and removes watched products in browser-local storage', () => {
     const item: ProductSummary = {
       name: 'nodejs',

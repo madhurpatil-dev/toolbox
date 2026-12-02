@@ -110,6 +110,7 @@ interface ReleaseHistorySnapshot {
   name: string;
   label: string;
   fields: Record<string, LifecycleValue>;
+  untrackedFields?: string[];
 }
 
 interface ProductHistorySnapshot {
@@ -153,12 +154,15 @@ function parseHistorySnapshot(value: unknown): ProductHistorySnapshot | null {
     }
 
     const fields: Record<string, LifecycleValue> = {};
+    const untrackedFields: string[] = [];
     for (const { key } of HISTORY_FIELDS) {
-      const field = item['fields'][key] ?? null;
+      const hasField = Object.prototype.hasOwnProperty.call(item['fields'], key);
+      const field = hasField ? item['fields'][key] : null;
       if (field !== null && typeof field !== 'string' && typeof field !== 'boolean') return null;
       fields[key] = field;
+      if (!hasField) untrackedFields.push(key);
     }
-    releases.push({ name: item['name'], label: item['label'], fields });
+    releases.push({ name: item['name'], label: item['label'], fields, untrackedFields });
   }
 
   return { savedAt: value['savedAt'], releases };
@@ -398,7 +402,8 @@ export class SoftwareLifecycleService {
         changes,
       };
       const recent = this.readRecentChangesFrom(storage)
-        .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS);
+        .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS
+          && !this.isMaintenanceSchemaBackfill(item));
       storage.setItem(HISTORY_STORAGE_KEY, JSON.stringify([event, ...recent].slice(0, HISTORY_LIMIT)));
       return event;
     } catch {
@@ -412,7 +417,8 @@ export class SoftwareLifecycleService {
       if (!storage) return [];
       const now = Date.now();
       const changes = this.readRecentChangesFrom(storage)
-        .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS);
+        .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS
+          && !this.isMaintenanceSchemaBackfill(item));
       return changes.slice(0, HISTORY_LIMIT);
     } catch {
       return [];
@@ -620,6 +626,7 @@ export class SoftwareLifecycleService {
       }
 
       for (const { key, label } of HISTORY_FIELDS) {
+        if (oldRelease.untrackedFields?.includes(key)) continue;
         const oldValue = oldRelease.fields[key] ?? null;
         const newValue = release.fields[key] ?? null;
         if (oldValue !== newValue) {
@@ -697,5 +704,12 @@ export class SoftwareLifecycleService {
     const daysRemaining = (timestamp - Date.now()) / 86400000;
     if (daysRemaining < 0) return 'past';
     return daysRemaining <= 180 ? 'soon' : 'supported';
+  }
+
+  private isMaintenanceSchemaBackfill(event: ProductChangeEvent): boolean {
+    // Hide one-time history noise from snapshots created before maintenance status was tracked.
+    return event.changes.length > 1 && event.changes.every((change) => (
+      /^.+: maintenance status changed from not reported to (yes|no)$/.test(change)
+    ));
   }
 }

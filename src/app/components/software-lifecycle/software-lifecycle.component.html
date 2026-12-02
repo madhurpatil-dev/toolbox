@@ -197,9 +197,18 @@
           <ul class="recent-change-list">
             @for (event of recentChanges; track event.productName + event.changedAt) {
               <li>
-                <a [routerLink]="['/software-versions', event.productName]">{{ event.productLabel }}</a>
-                <time [attr.datetime]="event.changedAt">{{ formatChangeDate(event.changedAt) }}</time>
-                <span>{{ event.changes.join(' · ') }}</span>
+                <div class="recent-change-heading">
+                  <a [routerLink]="['/software-versions', event.productName]">{{ event.productLabel }}</a>
+                  <time [attr.datetime]="event.changedAt">{{ formatChangeDate(event.changedAt) }}</time>
+                </div>
+                <details class="recent-change-details">
+                  <summary>{{ event.changes.length }} reported changes</summary>
+                  <ul class="change-detail-list">
+                    @for (change of event.changes; track change) {
+                      <li>{{ change }}</li>
+                    }
+                  </ul>
+                </details>
               </li>
             }
           </ul>
@@ -446,10 +455,22 @@
         </section>
 
         @if (productChange) {
-          <p class="notice notice-info" role="status">
-            This browser observed a product update on {{ formatChangeDate(productChange.changedAt) }}:
-            {{ productChange.changes.join(' · ') }}.
-          </p>
+          <div class="notice notice-info product-change-notice" role="status">
+            <div class="product-change-heading">
+              <strong>Lifecycle data updated</strong>
+              <time [attr.datetime]="productChange.changedAt">
+                Observed {{ formatChangeDate(productChange.changedAt) }}
+              </time>
+            </div>
+            <details class="product-change-details">
+              <summary>{{ productChange.changes.length }} reported changes</summary>
+              <ul class="change-detail-list">
+                @for (change of productChange.changes; track change) {
+                  <li>{{ change }}</li>
+                }
+              </ul>
+            </details>
+          </div>
         }
 
         <section class="summary-section" aria-labelledby="summary-heading">
