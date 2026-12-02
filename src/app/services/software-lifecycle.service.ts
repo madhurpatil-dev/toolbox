@@ -75,6 +75,32 @@ export interface ProductChangeEvent {
   changes: string[];
 }
 
+export interface WatchlistItem {
+  productName: string;
+  productLabel: string;
+  addedAt: string;
+}
+
+export interface WatchlistState {
+  items: WatchlistItem[];
+  available: boolean;
+}
+
+export interface WatchlistToggleResult extends WatchlistState {
+  status: 'added' | 'removed' | 'limit' | 'unavailable';
+}
+
+export interface ProductLifecycleSummary {
+  productName: string;
+  latestCycle: string | null;
+  latestReleaseDate: string | null;
+  hasLts: boolean | null;
+  isMaintained: boolean | null;
+  latestEolStatus: 'past' | 'soon' | 'supported' | 'unknown';
+  nextEolDate: string | null;
+  lastUpdated: string;
+}
+
 interface CacheEntry {
   savedAt: number;
   response: unknown;
@@ -94,11 +120,15 @@ interface ProductHistorySnapshot {
 type Parser<T> = (value: unknown) => T;
 
 const HISTORY_STORAGE_KEY = `${CACHE_PREFIX}recent-changes`;
+const HISTORY_SNAPSHOT_PREFIX = `${CACHE_PREFIX}history:`;
+const WATCHLIST_STORAGE_KEY = `${CACHE_PREFIX}watchlist`;
 const HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const HISTORY_LIMIT = 30;
+export const MAX_WATCHLIST_ITEMS = 12;
 const HISTORY_FIELDS = [
   { key: 'releaseDate', label: 'release date' },
   { key: 'isLts', label: 'LTS status' },
+  { key: 'isMaintained', label: 'maintenance status' },
   { key: 'latestBuild', label: 'latest build' },
   { key: 'activeSupport', label: 'active support date' },
   { key: 'securityEol', label: 'security support / EOL date' },
@@ -124,7 +154,7 @@ function parseHistorySnapshot(value: unknown): ProductHistorySnapshot | null {
 
     const fields: Record<string, LifecycleValue> = {};
     for (const { key } of HISTORY_FIELDS) {
-      const field = item['fields'][key];
+      const field = item['fields'][key] ?? null;
       if (field !== null && typeof field !== 'string' && typeof field !== 'boolean') return null;
       fields[key] = field;
     }
@@ -352,7 +382,7 @@ export class SoftwareLifecycleService {
       if (!storage) return null;
 
       const now = Date.now();
-      const snapshotKey = `${CACHE_PREFIX}history:${product.name}`;
+      const snapshotKey = `${HISTORY_SNAPSHOT_PREFIX}${product.name}`;
       const previous = parseHistorySnapshot(this.readJson(storage.getItem(snapshotKey)));
       const snapshot = this.createHistorySnapshot(product, now);
       storage.setItem(snapshotKey, JSON.stringify(snapshot));
@@ -384,6 +414,103 @@ export class SoftwareLifecycleService {
       const changes = this.readRecentChangesFrom(storage)
         .filter((item) => now - Date.parse(item.changedAt) <= HISTORY_MAX_AGE_MS);
       return changes.slice(0, HISTORY_LIMIT);
+    } catch {
+      return [];
+    }
+  }
+
+  getWatchlistState(): WatchlistState {
+    try {
+      const storage = this.document.defaultView?.localStorage;
+      if (!storage) return { items: [], available: false };
+      const serialized = storage.getItem(WATCHLIST_STORAGE_KEY);
+      const parsed = serialized ? this.parseWatchlist(JSON.parse(serialized) as unknown) : [];
+      return parsed ? { items: parsed, available: true } : { items: [], available: false };
+    } catch {
+      return { items: [], available: false };
+    }
+  }
+
+  toggleWatchlist(product: ProductSummary): WatchlistToggleResult {
+    try {
+      const storage = this.document.defaultView?.localStorage;
+      if (!storage) return { items: [], available: false, status: 'unavailable' };
+      const serialized = storage.getItem(WATCHLIST_STORAGE_KEY);
+      const current = serialized ? this.parseWatchlist(JSON.parse(serialized) as unknown) : [];
+      if (!current) return { items: [], available: false, status: 'unavailable' };
+
+      const existing = current.some((item) => item.productName === product.name);
+      if (!existing && current.length >= MAX_WATCHLIST_ITEMS) {
+        return { items: current, available: true, status: 'limit' };
+      }
+
+      const items = existing
+        ? current.filter((item) => item.productName !== product.name)
+        : [{
+            productName: product.name,
+            productLabel: product.label,
+            addedAt: new Date().toISOString(),
+          }, ...current];
+      storage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(items));
+      return { items, available: true, status: existing ? 'removed' : 'added' };
+    } catch {
+      return { items: [], available: false, status: 'unavailable' };
+    }
+  }
+
+  getProductLifecycleSummaries(): ProductLifecycleSummary[] {
+    try {
+      const storage = this.document.defaultView?.localStorage;
+      if (!storage) return [];
+      const summaries: ProductLifecycleSummary[] = [];
+
+      for (let index = 0; index < storage.length; index += 1) {
+        const key = storage.key(index);
+        if (!key?.startsWith(HISTORY_SNAPSHOT_PREFIX)) continue;
+        const productName = key.slice(HISTORY_SNAPSHOT_PREFIX.length);
+        if (!/^[a-z0-9][a-z0-9-]{0,99}$/.test(productName)) continue;
+        const snapshot = parseHistorySnapshot(this.readJson(storage.getItem(key)));
+        if (!snapshot || Date.now() - snapshot.savedAt > HISTORY_MAX_AGE_MS
+          || snapshot.savedAt > Date.now()) {
+          continue;
+        }
+
+        const latest = snapshot.releases.reduce<ReleaseHistorySnapshot | null>((current, release) => {
+          if (!current) return release;
+          const currentDate = this.historyDate(current.fields['releaseDate']);
+          const releaseDate = this.historyDate(release.fields['releaseDate']);
+          if (currentDate !== null && releaseDate !== null) {
+            return releaseDate > currentDate ? release : current;
+          }
+          return release.name.localeCompare(current.name, undefined, { numeric: true }) > 0
+            ? release
+            : current;
+        }, null);
+        const latestReleaseDate = latest?.fields['releaseDate'] ?? null;
+        const maintenance = latest?.fields['isMaintained'] ?? null;
+        const latestEol = latest?.fields['securityEol'] ?? null;
+        const ltsValues = snapshot.releases.map((release) => release.fields['isLts']);
+        const hasLts = ltsValues.includes(true)
+          ? true
+          : ltsValues.length > 0 && ltsValues.every((value) => value === false) ? false : null;
+        const nextEolDate = snapshot.releases
+          .map((release) => release.fields['securityEol'])
+          .filter((value): value is string => typeof value === 'string'
+            && Number.isFinite(Date.parse(value)) && Date.parse(value) >= Date.now())
+          .sort((left, right) => Date.parse(left) - Date.parse(right))[0] ?? null;
+
+        summaries.push({
+          productName,
+          latestCycle: latest?.label ?? null,
+          latestReleaseDate: typeof latestReleaseDate === 'string' ? latestReleaseDate : null,
+          hasLts,
+          isMaintained: typeof maintenance === 'boolean' ? maintenance : null,
+          latestEolStatus: this.historyEolStatus(latestEol),
+          nextEolDate,
+          lastUpdated: new Date(snapshot.savedAt).toISOString(),
+        });
+      }
+      return summaries;
     } catch {
       return [];
     }
@@ -467,6 +594,7 @@ export class SoftwareLifecycleService {
         fields: {
           releaseDate: release.releaseDate,
           isLts: release.isLts,
+          isMaintained: release.isMaintained,
           latestBuild: release.latest?.name ?? null,
           activeSupport: this.firstValue([release.eoasFrom, release.supportFrom, release.support]),
           securityEol: this.firstValue([release.eolFrom, release.eol, release.isEol]),
@@ -532,5 +660,42 @@ export class SoftwareLifecycleService {
 
   private readRecentChangesFrom(storage: Storage): ProductChangeEvent[] {
     return parseChangeEvents(this.readJson(storage.getItem(HISTORY_STORAGE_KEY)));
+  }
+
+  private parseWatchlist(value: unknown): WatchlistItem[] | null {
+    if (!Array.isArray(value)) return null;
+    const items: WatchlistItem[] = [];
+    const seen = new Set<string>();
+    for (const item of value) {
+      if (!isRecord(item) || typeof item['productName'] !== 'string'
+        || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(item['productName'])
+        || typeof item['productLabel'] !== 'string'
+        || typeof item['addedAt'] !== 'string' || !Number.isFinite(Date.parse(item['addedAt']))) {
+        return null;
+      }
+      if (seen.has(item['productName'])) continue;
+      seen.add(item['productName']);
+      items.push({
+        productName: item['productName'],
+        productLabel: item['productLabel'],
+        addedAt: item['addedAt'],
+      });
+    }
+    return items.slice(0, MAX_WATCHLIST_ITEMS);
+  }
+
+  private historyDate(value: LifecycleValue | undefined): number | null {
+    if (typeof value !== 'string') return null;
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? timestamp : null;
+  }
+
+  private historyEolStatus(value: LifecycleValue): ProductLifecycleSummary['latestEolStatus'] {
+    if (value === true) return 'past';
+    const timestamp = this.historyDate(value);
+    if (timestamp === null) return value === false ? 'supported' : 'unknown';
+    const daysRemaining = (timestamp - Date.now()) / 86400000;
+    if (daysRemaining < 0) return 'past';
+    return daysRemaining <= 180 ? 'soon' : 'supported';
   }
 }

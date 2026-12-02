@@ -4,6 +4,10 @@ EverydayStack is a responsive collection of practical tools for text, images, se
 
 The application uses Angular 22, TypeScript, Angular Material, and RxJS. Unit tests run with Vitest.
 
+## Software lifecycle explorer
+
+Browse release timelines, compare versions, track products in a browser-local watchlist, and review stack lifecycle risks. The explorer also includes a curated Angular/Node.js/TypeScript compatibility reference, support and EOL calendar exports, shareable filters, and recent-change history. Lifecycle reminders are checked only while the app is open and fresh product data is loaded.
+
 ## Development server
 
 Use Node.js 26.13.0 or later. Run `npm start` for a dev server and navigate to `http://localhost:4200/`. The application automatically reloads when source files change.

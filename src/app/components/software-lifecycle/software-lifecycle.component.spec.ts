@@ -68,8 +68,22 @@ describe('SoftwareLifecycleComponent', () => {
     const service = {
       getProducts: vi.fn(() => of(result(products))),
       getOfficialAdapters: vi.fn(() => of(result([]))),
+      getProduct: vi.fn((name: string) => of(result({
+        ...product(name),
+        links: { html: null, releasePolicy: null },
+        releases: [release({
+          name: '22',
+          label: '22',
+          releaseDate: '2025-01-01',
+          isMaintained: true,
+          eolFrom: '2027-01-01',
+        })],
+      }))),
+      getOfficialAdapter: vi.fn(),
       getRecentChanges: vi.fn(() => []),
       recordProductSnapshot: vi.fn(() => null),
+      getWatchlistState: vi.fn(() => ({ items: [], available: true })),
+      getProductLifecycleSummaries: vi.fn(() => []),
     } as unknown as SoftwareLifecycleService;
 
     await TestBed.configureTestingModule({
@@ -208,5 +222,106 @@ describe('SoftwareLifecycleComponent', () => {
     expect(shareUrl.searchParams.get('q')).toBe('PostgreSQL');
     expect(shareUrl.searchParams.get('category')).toBe('database');
     expect(shareUrl.searchParams.get('tag')).toBe('sql');
+  });
+
+  it('sorts and filters catalog products using known local lifecycle summaries', () => {
+    const component = fixture.componentInstance;
+    component.productLifecycleSummaries = new Map([
+      ['oracle-jdk', {
+        productName: 'oracle-jdk',
+        latestCycle: '25',
+        latestReleaseDate: '2025-01-01',
+        hasLts: true,
+        isMaintained: true,
+        latestEolStatus: 'supported',
+        nextEolDate: '2029-01-01',
+        lastUpdated: lastChecked,
+      }],
+      ['postgresql', {
+        productName: 'postgresql',
+        latestCycle: '17',
+        latestReleaseDate: '2025-06-01',
+        hasLts: false,
+        isMaintained: false,
+        latestEolStatus: 'soon',
+        nextEolDate: '2027-01-01',
+        lastUpdated: lastChecked,
+      }],
+    ]);
+
+    component.catalogSort = 'latest';
+    expect(component.filteredProducts.slice(0, 2).map((item) => item.name))
+      .toEqual(['postgresql', 'oracle-jdk']);
+
+    component.catalogSupportFilter = 'maintained';
+    expect(component.filteredProducts.map((item) => item.name)).toEqual(['oracle-jdk']);
+  });
+
+  it('calculates field coverage and offers only lifecycle-grounded upgrade candidates', () => {
+    const component = fixture.componentInstance;
+    component.product = {
+      ...product('runtime'),
+      links: { html: null, releasePolicy: null },
+      releases: [
+        release({ name: '1', label: 'Version 1', eolFrom: '2020-01-01', isMaintained: false }),
+        release({
+          name: '2',
+          label: 'Version 2',
+          releaseDate: '2025-01-01',
+          isLts: true,
+          isMaintained: true,
+          latest: { name: '2.1', date: null, link: null },
+          supportFrom: '2028-01-01',
+          eolFrom: '2030-01-01',
+          eoesFrom: '2032-01-01',
+        }),
+      ],
+    };
+
+    expect(component.upgradePlan?.target).toBe('Version 2');
+    expect(component.dataCoverage.percentage).toBeGreaterThan(0);
+    expect(component.dataCoverage.label).toContain('coverage');
+  });
+
+  it('creates RFC-style calendar entries for future lifecycle milestones', () => {
+    const component = fixture.componentInstance;
+    component.product = {
+      ...product('runtime'),
+      links: { html: null, releasePolicy: null },
+      releases: [release({
+        name: '2',
+        label: 'Version, 2',
+        eolFrom: '2099-01-01',
+      })],
+    };
+    component.detailSourceLabel = 'Example Source';
+    component.detailSourceUrl = sourceUrl;
+
+    const calendar = component.lifecycleCalendarIcs();
+
+    expect(calendar).toContain('BEGIN:VCALENDAR');
+    expect(calendar).toContain('DTSTART;VALUE=DATE:20990101');
+    expect(calendar).toContain('SUMMARY:RUNTIME Version\\, 2: End of life');
+    expect(calendar).toContain('END:VCALENDAR');
+  });
+
+  it('builds a stack risk entry from fresh watched-product lifecycle data', () => {
+    const component = fixture.componentInstance;
+    component.watchlist = [{
+      productName: 'nodejs',
+      productLabel: 'Node.js',
+      addedAt: lastChecked,
+    }];
+
+    component.loadStackRisk();
+
+    expect(component.stackRiskLoading).toBe(false);
+    expect(component.stackRiskItems).toHaveLength(1);
+    expect(component.stackRiskItems[0]).toMatchObject({
+      productName: 'nodejs',
+      latestCycle: '22',
+      latestEolStatus: 'soon',
+      upgradeTarget: '22',
+    });
   });
 });

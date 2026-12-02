@@ -10,13 +10,23 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   LifecycleResult,
+  MAX_WATCHLIST_ITEMS,
   OfficialAdapterSummary,
+  ProductLifecycleSummary,
   ProductChangeEvent,
   ProductDetails,
   ProductSummary,
   ReleaseCycle,
   SoftwareLifecycleService,
+  WatchlistItem,
 } from '../../services/software-lifecycle.service';
+import {
+  ANGULAR_COMPATIBILITY,
+  ANGULAR_COMPATIBILITY_SOURCE,
+  ANGULAR_COMPATIBILITY_VERIFIED_AT,
+} from './compatibility-matrix';
+import { from, Observable, of, throwError } from 'rxjs';
+import { catchError, map, mergeMap, toArray } from 'rxjs/operators';
 
 interface ProductGroup {
   category: string;
@@ -40,7 +50,34 @@ interface TimelineBounds {
   end: number;
 }
 
+interface StackRiskItem {
+  productName: string;
+  productLabel: string;
+  latestCycle: string | null;
+  latestEolStatus: EolStatus;
+  nextEolDate: string | null;
+  upgradeTarget: string | null;
+  stale: boolean;
+  error: string;
+}
+
+interface DataCoverage {
+  known: number;
+  total: number;
+  percentage: number;
+  label: string;
+}
+
+interface CalendarEvent {
+  uid: string;
+  summary: string;
+  date: string;
+  description: string;
+}
+
 type EolStatus = 'past' | 'soon' | 'supported' | 'unknown';
+type CatalogSort = 'category' | 'name' | 'latest' | 'lts' | 'eol';
+type CatalogSupportFilter = 'all' | 'maintained' | 'unmaintained' | 'unknown';
 
 const CATEGORY_LABELS: Record<string, string> = {
   lang: 'Languages',
@@ -76,17 +113,32 @@ export class SoftwareLifecycleComponent {
   selectedTag = 'all';
   eolWindowDays = DEFAULT_EOL_WINDOW_DAYS;
   eolView: 'all' | 'upcoming' = 'all';
+  catalogSort: CatalogSort = 'category';
+  catalogSupportFilter: CatalogSupportFilter = 'all';
+  productLifecycleSummaries = new Map<string, ProductLifecycleSummary>();
   selectedComparisonCycles: string[] = [];
   recentChanges: ProductChangeEvent[] = [];
+  watchlist: WatchlistItem[] = [];
+  watchlistAvailable = true;
   productChange: ProductChangeEvent | null = null;
   shareMessage = '';
   shareUrlValue = '';
   exportMessage = '';
+  calendarMessage = '';
+  watchlistMessage = '';
+  notificationMessage = '';
+  stackRiskItems: StackRiskItem[] = [];
+  stackRiskLoading = false;
+  stackRiskError = '';
   detailSourceLabel = '';
   detailSourceUrl = '';
   page = 1;
   readonly pageSize = PAGE_SIZE;
   readonly eolWindows = [30, 90, 180, 365];
+  readonly maxWatchlistItems = MAX_WATCHLIST_ITEMS;
+  readonly compatibilityRows = ANGULAR_COMPATIBILITY;
+  readonly compatibilitySource = ANGULAR_COMPATIBILITY_SOURCE;
+  readonly compatibilityVerifiedAt = ANGULAR_COMPATIBILITY_VERIFIED_AT;
   isCatalogLoading = false;
   isAdaptersLoading = false;
   isDetailLoading = false;
@@ -95,6 +147,7 @@ export class SoftwareLifecycleComponent {
   isDetailStale = false;
   detailIsAdapter = false;
   private requestId = 0;
+  private stackRiskRequestId = 0;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -102,10 +155,11 @@ export class SoftwareLifecycleComponent {
     private readonly cdr: ChangeDetectorRef,
     private readonly router: Router,
     @Inject(DOCUMENT) private readonly document: Document,
-    destroyRef: DestroyRef,
+    private readonly destroyRef: DestroyRef,
   ) {
+    this.refreshLocalState();
     this.route.paramMap
-      .pipe(takeUntilDestroyed(destroyRef))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         const product = params.get('product');
         if (product === null) {
@@ -115,12 +169,14 @@ export class SoftwareLifecycleComponent {
         }
       });
     this.route.queryParamMap
-      .pipe(takeUntilDestroyed(destroyRef))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         if (this.route.snapshot.paramMap.get('product') === null) {
           this.searchTerm = params.get('q') ?? '';
           this.selectedCategory = params.get('category') ?? 'all';
           this.selectedTag = params.get('tag') ?? 'all';
+          this.catalogSort = this.parseCatalogSort(params.get('sort'));
+          this.catalogSupportFilter = this.parseCatalogSupportFilter(params.get('support'));
           this.page = 1;
           this.cdr.markForCheck();
         }
@@ -148,10 +204,7 @@ export class SoftwareLifecycleComponent {
   get filteredProducts(): ProductSummary[] {
     return this.products
       .filter((product) => this.matchesFilters(product))
-      .sort((left, right) => (
-        this.categoryLabel(left.category).localeCompare(this.categoryLabel(right.category))
-        || left.label.localeCompare(right.label)
-      ));
+      .sort((left, right) => this.compareProducts(left, right));
   }
 
   get filteredAdapters(): OfficialAdapterSummary[] {
@@ -159,6 +212,60 @@ export class SoftwareLifecycleComponent {
     return this.adapters
       .filter((adapter) => !apiProducts.has(adapter.name) && this.matchesFilters(adapter))
       .sort((left, right) => left.label.localeCompare(right.label));
+  }
+
+  get notificationPermission(): NotificationPermission | 'unsupported' {
+    return this.document.defaultView?.Notification?.permission ?? 'unsupported';
+  }
+
+  get dataCoverage(): DataCoverage {
+    const releases = this.product?.releases ?? [];
+    if (!releases.length) return { known: 0, total: 0, percentage: 0, label: 'No release data' };
+
+    const total = releases.length * 7;
+    const known = releases.reduce((count, release) => count + [
+      release.releaseDate !== null,
+      release.isLts !== null,
+      release.isMaintained !== null,
+      release.latest !== null,
+      this.firstValue([release.eoasFrom, release.supportFrom, release.support]) !== null,
+      this.firstValue([release.eolFrom, release.eol, release.isEol]) !== null,
+      this.firstValue([release.eoesFrom, release.isEoes]) !== null,
+    ].filter(Boolean).length, 0);
+    const percentage = Math.round((known / total) * 100);
+    const label = percentage >= 70
+      ? 'Broader field coverage'
+      : percentage >= 35 ? 'Partial field coverage' : 'Limited field coverage';
+    return { known, total, percentage, label };
+  }
+
+  get upgradePlan(): { latest: string; target: string | null; note: string } | null {
+    if (!this.product?.releases.length) return null;
+    const latest = this.newestRelease(this.product.releases);
+    if (!latest) return null;
+
+    const target = this.newestRelease(this.product.releases.filter((release) => (
+      this.eolStatus(release) !== 'past' && release.isMaintained !== false
+    )));
+    if (this.eolStatus(latest) === 'past' || latest.isMaintained === false) {
+      return {
+        latest: latest.label,
+        target: target && target.name !== latest.name ? target.label : null,
+        note: target && target.name !== latest.name
+          ? 'Review this newer in-support cycle as an upgrade candidate; verify compatibility and vendor guidance before upgrading.'
+          : 'No in-support upgrade target is reported. Check the official release policy before planning an upgrade.',
+      };
+    }
+
+    return {
+      latest: latest.label,
+      target: latest.label,
+      note: 'The latest listed cycle is not marked past end-of-life. Confirm compatibility and support details with the official source.',
+    };
+  }
+
+  get hasFutureCalendarEvents(): boolean {
+    return this.product ? this.calendarEvents(this.product).length > 0 : false;
   }
 
   get groupedProducts(): ProductGroup[] {
@@ -243,11 +350,34 @@ export class SoftwareLifecycleComponent {
     return { start, end: end > start ? end : start + 86400000 };
   }
 
+  isWatchlisted(productName: string): boolean {
+    return this.watchlist.some((item) => item.productName === productName);
+  }
+
+  lifecycleSummary(productName: string): ProductLifecycleSummary | null {
+    return this.productLifecycleSummaries.get(productName) ?? null;
+  }
+
   onSearchChange(event: Event): void {
     if (event.target instanceof HTMLInputElement) {
       this.searchTerm = event.target.value;
       this.page = 1;
+      this.shareMessage = '';
     }
+  }
+
+  onCatalogSortChange(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    this.catalogSort = this.parseCatalogSort(event.target.value);
+    this.page = 1;
+    this.shareMessage = '';
+  }
+
+  onCatalogSupportFilterChange(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    this.catalogSupportFilter = this.parseCatalogSupportFilter(event.target.value);
+    this.page = 1;
+    this.shareMessage = '';
   }
 
   onFiltersChange(): void {
@@ -345,6 +475,101 @@ export class SoftwareLifecycleComponent {
     return `${release.label} lifecycle dates: ${milestones.join(', ')}`;
   }
 
+  toggleWatchlist(product: ProductSummary): void {
+    const result = this.service.toggleWatchlist(product);
+    this.watchlist = result.items;
+    this.watchlistAvailable = result.available;
+    this.stackRiskRequestId += 1;
+    this.stackRiskItems = [];
+    this.stackRiskLoading = false;
+    this.stackRiskError = '';
+    this.watchlistMessage = result.status === 'added'
+      ? `${product.label} added to your watchlist.`
+      : result.status === 'removed'
+        ? `${product.label} removed from your watchlist.`
+        : result.status === 'limit'
+          ? `Your watchlist is limited to ${this.maxWatchlistItems} products.`
+          : 'Watchlist storage is unavailable. Check your browser storage settings.';
+    this.cdr.markForCheck();
+  }
+
+  removeWatchlistItem(item: WatchlistItem): void {
+    this.toggleWatchlist({
+      name: item.productName,
+      label: item.productLabel,
+      category: 'other',
+      tags: [],
+      aliases: [],
+    });
+  }
+
+  async enableBrowserAlerts(): Promise<void> {
+    const NotificationApi = this.document.defaultView?.Notification;
+    if (!NotificationApi) {
+      this.notificationMessage = 'This browser does not support desktop notifications.';
+      return;
+    }
+
+    try {
+      const permission = await NotificationApi.requestPermission();
+      this.notificationMessage = permission === 'granted'
+        ? 'Browser alerts are enabled. Changes are checked when you open a watched product.'
+        : permission === 'denied'
+          ? 'Notifications are blocked by the browser. Change site permissions to enable them.'
+          : 'Notification permission was not granted.';
+    } catch (error: unknown) {
+      this.notificationMessage = `Could not request notification permission. ${this.errorMessage(error, '')}`.trim();
+    }
+    this.cdr.markForCheck();
+  }
+
+  loadStackRisk(): void {
+    if (!this.watchlist.length) {
+      this.stackRiskRequestId += 1;
+      this.stackRiskItems = [];
+      this.stackRiskError = '';
+      this.stackRiskLoading = false;
+      return;
+    }
+
+    const requestId = ++this.stackRiskRequestId;
+    this.stackRiskLoading = true;
+    this.stackRiskError = '';
+    from(this.watchlist)
+      .pipe(
+        mergeMap((item) => this.loadWatchedProduct(item)
+          .pipe(
+            map((result) => this.createStackRiskItem(item, result)),
+            catchError((error: unknown) => of({
+              productName: item.productName,
+              productLabel: item.productLabel,
+              latestCycle: null,
+              latestEolStatus: 'unknown' as const,
+              nextEolDate: null,
+              upgradeTarget: null,
+              stale: false,
+              error: this.errorMessage(error, 'Lifecycle data could not be loaded.'),
+            })),
+          ), 3),
+        toArray(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (items) => {
+          if (requestId !== this.stackRiskRequestId) return;
+          this.stackRiskItems = items;
+          this.stackRiskLoading = false;
+          this.cdr.markForCheck();
+        },
+        error: (error: unknown) => {
+          if (requestId !== this.stackRiskRequestId) return;
+          this.stackRiskError = this.errorMessage(error, 'The stack risk view could not be refreshed.');
+          this.stackRiskLoading = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
   async copyShareLink(): Promise<void> {
     this.shareMessage = '';
     this.shareUrlValue = this.createShareUrl();
@@ -420,31 +645,70 @@ export class SoftwareLifecycleComponent {
   }
 
   downloadReleaseData(format: 'csv' | 'json'): void {
-    const view = this.document.defaultView;
-    if (!view || !this.product) {
+    if (!this.product) {
       this.exportMessage = 'Release data cannot be exported in this environment.';
       return;
     }
 
-    let downloadUrl = '';
-    const anchor = this.document.createElement('a');
     try {
       const content = format === 'csv' ? this.releaseCsv() : this.releaseJson();
       const mimeType = format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8';
-      downloadUrl = view.URL.createObjectURL(new Blob([content], { type: mimeType }));
-      anchor.href = downloadUrl;
-      anchor.download = `${this.product.name}-releases.${format}`;
-      anchor.hidden = true;
-      this.document.body.append(anchor);
-      anchor.click();
+      this.downloadBlob(content, mimeType, `${this.product.name}-releases.${format}`);
       this.exportMessage = `${format.toUpperCase()} release data downloaded.`;
     } catch (error: unknown) {
       this.exportMessage = `Could not export release data. ${this.errorMessage(error, '')}`.trim();
-    } finally {
-      anchor.remove();
-      if (downloadUrl) view.setTimeout(() => view.URL.revokeObjectURL(downloadUrl), 0);
     }
     this.cdr.markForCheck();
+  }
+
+  downloadCalendar(): void {
+    if (!this.product) {
+      this.calendarMessage = 'Lifecycle dates cannot be exported in this environment.';
+      return;
+    }
+
+    const events = this.calendarEvents(this.product);
+    if (!events.length) {
+      this.calendarMessage = 'No future support deadlines are available to export.';
+      return;
+    }
+
+    try {
+      const content = this.lifecycleCalendarIcs();
+      this.downloadBlob(content, 'text/calendar;charset=utf-8', `${this.product.name}-lifecycle.ics`);
+      this.calendarMessage = `${events.length} lifecycle deadline${events.length === 1 ? '' : 's'} exported.`;
+    } catch (error: unknown) {
+      this.calendarMessage = `Could not export calendar events. ${this.errorMessage(error, '')}`.trim();
+    }
+    this.cdr.markForCheck();
+  }
+
+  lifecycleCalendarIcs(): string {
+    if (!this.product) throw new Error('No product is loaded for calendar export.');
+    const events = this.calendarEvents(this.product);
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Software Lifecycle Explorer//Lifecycle Calendar//EN',
+      'CALSCALE:GREGORIAN',
+      ...events.flatMap((event) => {
+        const date = new Date(event.date);
+        const start = this.icsDate(date);
+        const end = this.icsDate(new Date(date.getTime() + 86400000));
+        return [
+          'BEGIN:VEVENT',
+          `UID:${event.uid}`,
+          `DTSTAMP:${this.icsTimestamp(new Date())}`,
+          `DTSTART;VALUE=DATE:${start}`,
+          `DTEND;VALUE=DATE:${end}`,
+          `SUMMARY:${this.icsEscape(event.summary)}`,
+          `DESCRIPTION:${this.icsEscape(event.description)}`,
+          'END:VEVENT',
+        ];
+      }),
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
   }
 
   categoryLabel(category: string): string {
@@ -545,6 +809,8 @@ export class SoftwareLifecycleComponent {
           q: this.searchTerm.trim() || null,
           category: this.selectedCategory === 'all' ? null : this.selectedCategory,
           tag: this.selectedTag === 'all' ? null : this.selectedTag,
+          sort: this.catalogSort === 'category' ? null : this.catalogSort,
+          support: this.catalogSupportFilter === 'all' ? null : this.catalogSupportFilter,
         };
     const tree = this.router.createUrlTree([], {
       relativeTo: this.route,
@@ -618,7 +884,181 @@ export class SoftwareLifecycleComponent {
     ].some((value) => value.toLocaleLowerCase().includes(query));
     const matchesCategory = this.selectedCategory === 'all' || product.category === this.selectedCategory;
     const matchesTag = this.selectedTag === 'all' || product.tags.includes(this.selectedTag);
-    return matchesSearch && matchesCategory && matchesTag;
+    const maintenance = this.productLifecycleSummaries.get(product.name)?.isMaintained ?? null;
+    const matchesSupport = this.catalogSupportFilter === 'all'
+      || (this.catalogSupportFilter === 'maintained' && maintenance === true)
+      || (this.catalogSupportFilter === 'unmaintained' && maintenance === false)
+      || (this.catalogSupportFilter === 'unknown' && maintenance === null);
+    return matchesSearch && matchesCategory && matchesTag && matchesSupport;
+  }
+
+  private compareProducts(left: ProductSummary, right: ProductSummary): number {
+    const leftData = this.productLifecycleSummaries.get(left.name);
+    const rightData = this.productLifecycleSummaries.get(right.name);
+    const nameOrder = left.label.localeCompare(right.label);
+
+    switch (this.catalogSort) {
+      case 'name':
+        return nameOrder;
+      case 'latest':
+        return this.compareDates(leftData?.latestReleaseDate, rightData?.latestReleaseDate, true) || nameOrder;
+      case 'lts':
+        return this.compareKnownBooleans(leftData?.hasLts, rightData?.hasLts) || nameOrder;
+      case 'eol':
+        return this.compareDates(leftData?.nextEolDate, rightData?.nextEolDate) || nameOrder;
+      case 'category':
+        return this.categoryLabel(left.category).localeCompare(this.categoryLabel(right.category))
+          || nameOrder;
+    }
+  }
+
+  private compareDates(
+    left: string | null | undefined,
+    right: string | null | undefined,
+    descending = false,
+  ): number {
+    const leftDate = left ? Date.parse(left) : Number.NaN;
+    const rightDate = right ? Date.parse(right) : Number.NaN;
+    if (!Number.isFinite(leftDate)) return Number.isFinite(rightDate) ? 1 : 0;
+    if (!Number.isFinite(rightDate)) return -1;
+    return descending ? rightDate - leftDate : leftDate - rightDate;
+  }
+
+  private compareKnownBooleans(left: boolean | null | undefined, right: boolean | null | undefined): number {
+    const rank = (value: boolean | null | undefined): number => value === true ? 0 : value === false ? 1 : 2;
+    return rank(left) - rank(right);
+  }
+
+  private parseCatalogSort(value: string | null): CatalogSort {
+    return value === 'name' || value === 'latest' || value === 'lts' || value === 'eol'
+      ? value
+      : 'category';
+  }
+
+  private parseCatalogSupportFilter(value: string | null): CatalogSupportFilter {
+    return value === 'maintained' || value === 'unmaintained' || value === 'unknown'
+      ? value
+      : 'all';
+  }
+
+  private refreshLocalState(): void {
+    const watchlistState = this.service.getWatchlistState();
+    this.watchlist = watchlistState.items;
+    this.watchlistAvailable = watchlistState.available;
+    this.recentChanges = this.service.getRecentChanges();
+    this.productLifecycleSummaries = new Map(
+      this.service.getProductLifecycleSummaries().map((summary) => [summary.productName, summary]),
+    );
+    if (!watchlistState.available) {
+      this.watchlistMessage = 'Watchlist storage is unavailable. Check your browser storage settings.';
+    }
+  }
+
+  private loadWatchedProduct(item: WatchlistItem): Observable<LifecycleResult<ProductDetails>> {
+    return this.service.getProduct(item.productName).pipe(
+      catchError((error: unknown) => this.isNotFound(error)
+        ? this.service.getOfficialAdapter(item.productName)
+        : throwError(() => error)),
+    );
+  }
+
+  private createStackRiskItem(
+    item: WatchlistItem,
+    result: LifecycleResult<ProductDetails>,
+  ): StackRiskItem {
+    const latest = this.newestRelease(result.value.releases);
+    const target = this.newestRelease(result.value.releases.filter((release) => (
+      this.eolStatus(release) !== 'past' && release.isMaintained !== false
+    )));
+    const nextEolTimestamp = result.value.releases
+      .map((release) => this.eolTimestamp(release))
+      .filter((timestamp): timestamp is number => timestamp !== null && timestamp >= Date.now())
+      .sort((left, right) => left - right)[0];
+
+    return {
+      productName: item.productName,
+      productLabel: result.value.label,
+      latestCycle: latest?.label ?? null,
+      latestEolStatus: latest ? this.eolStatus(latest) : 'unknown',
+      nextEolDate: nextEolTimestamp ? new Date(nextEolTimestamp).toISOString() : null,
+      upgradeTarget: target?.label ?? null,
+      stale: result.stale,
+      error: '',
+    };
+  }
+
+  private notifyWatchedProductChange(event: ProductChangeEvent | null): void {
+    if (!event || !this.isWatchlisted(event.productName)) return;
+    const NotificationApi = this.document.defaultView?.Notification;
+    if (!NotificationApi || NotificationApi.permission !== 'granted') return;
+
+    try {
+      new NotificationApi(`${event.productLabel} lifecycle changed`, {
+        body: event.changes.slice(0, 3).join('\n'),
+        tag: `lifecycle-${event.productName}`,
+      });
+    } catch (error: unknown) {
+      this.notificationMessage = `Could not show a browser alert. ${this.errorMessage(error, '')}`.trim();
+    }
+  }
+
+  private calendarEvents(product: ProductDetails): CalendarEvent[] {
+    const events: CalendarEvent[] = [];
+    for (const release of product.releases) {
+      const milestones = [
+        { name: 'Active support ends', value: this.firstString([release.eoasFrom, release.supportFrom, release.support]) },
+        { name: 'End of life', value: this.firstString([release.eolFrom, release.eol]) },
+        { name: 'Extended support ends', value: this.firstString([release.eoesFrom]) },
+      ];
+      for (const milestone of milestones) {
+        if (!milestone.value) continue;
+        const timestamp = Date.parse(milestone.value);
+        if (!Number.isFinite(timestamp) || timestamp < Date.now()) continue;
+        const uid = [product.name, release.name, milestone.name.toLowerCase(), String(timestamp)]
+          .map(encodeURIComponent)
+          .join('-');
+        events.push({
+          uid: `${uid}@software-lifecycle-explorer`,
+          summary: `${product.label} ${release.label}: ${milestone.name}`,
+          date: new Date(timestamp).toISOString(),
+          description: `Lifecycle date from ${this.detailSourceLabel || 'the reported product source'}. Source: ${this.detailSourceUrl || 'not provided'}`,
+        });
+      }
+    }
+    return events;
+  }
+
+  private downloadBlob(content: string, mimeType: string, filename: string): void {
+    const view = this.document.defaultView;
+    if (!view) throw new Error('Downloads are unavailable in this environment.');
+
+    const anchor = this.document.createElement('a');
+    const objectUrl = view.URL.createObjectURL(new Blob([content], { type: mimeType }));
+    try {
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      anchor.hidden = true;
+      this.document.body.append(anchor);
+      anchor.click();
+    } finally {
+      anchor.remove();
+      view.setTimeout(() => view.URL.revokeObjectURL(objectUrl), 0);
+    }
+  }
+
+  private icsDate(date: Date): string {
+    return date.toISOString().slice(0, 10).replace(/-/g, '');
+  }
+
+  private icsTimestamp(date: Date): string {
+    return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  }
+
+  private icsEscape(value: string): string {
+    return value.replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
   }
 
   private loadCatalog(): void {
@@ -635,6 +1075,9 @@ export class SoftwareLifecycleComponent {
     this.searchTerm = '';
     this.selectedCategory = 'all';
     this.selectedTag = 'all';
+    this.catalogSort = 'category';
+    this.catalogSupportFilter = 'all';
+    this.refreshLocalState();
     this.recentChanges = this.service.getRecentChanges();
     this.shareMessage = '';
     this.shareUrlValue = '';
@@ -760,7 +1203,8 @@ export class SoftwareLifecycleComponent {
         this.detailIsAdapter = true;
         this.isDetailStale = result.stale || adapter.stale;
         this.productChange = this.service.recordProductSnapshot(result.value, this.isDetailStale);
-        this.recentChanges = this.service.getRecentChanges();
+        this.refreshLocalState();
+        this.notifyWatchedProductChange(this.productChange);
         this.isDetailLoading = false;
         this.isLatestLoading = false;
         this.cdr.markForCheck();
@@ -782,7 +1226,8 @@ export class SoftwareLifecycleComponent {
     this.detailIsAdapter = false;
     this.isDetailStale = result.stale;
     this.productChange = this.service.recordProductSnapshot(result.value, result.stale);
-    this.recentChanges = this.service.getRecentChanges();
+    this.refreshLocalState();
+    this.notifyWatchedProductChange(this.productChange);
     this.isDetailLoading = false;
     this.isLatestLoading = true;
     this.cdr.markForCheck();

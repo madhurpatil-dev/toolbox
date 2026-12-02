@@ -53,7 +53,29 @@
             }
           </select>
         </label>
+        <label class="select-control">
+          <span>Sort products</span>
+          <select [value]="catalogSort" (change)="onCatalogSortChange($event)">
+            <option value="category">Category</option>
+            <option value="name">Name</option>
+            <option value="latest">Latest release</option>
+            <option value="lts">LTS availability</option>
+            <option value="eol">Nearest EOL</option>
+          </select>
+        </label>
+        <label class="select-control">
+          <span>Maintenance status</span>
+          <select [value]="catalogSupportFilter" (change)="onCatalogSupportFilterChange($event)">
+            <option value="all">All products</option>
+            <option value="maintained">Maintained</option>
+            <option value="unmaintained">Not maintained</option>
+            <option value="unknown">Unknown status</option>
+          </select>
+        </label>
       </div>
+      <p class="catalog-data-note">
+        Release sorting and maintenance filters use lifecycle details already viewed in this browser. Unloaded products have unknown status.
+      </p>
 
       <div class="lifecycle-actions">
         <button type="button" class="button button-secondary" (click)="copyShareLink()">Share current filters</button>
@@ -67,6 +89,102 @@
           </label>
         }
       </div>
+
+      <section class="watchlist-panel" aria-labelledby="watchlist-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="watchlist-heading">Your watchlist</h2>
+            <p>{{ watchlist.length }} of {{ maxWatchlistItems }} products saved on this device.</p>
+          </div>
+          @if (notificationPermission === 'default') {
+            <button type="button" class="button button-secondary" (click)="enableBrowserAlerts()">Enable browser alerts</button>
+          } @else if (notificationPermission === 'granted') {
+            <span class="product-badge">Browser alerts enabled</span>
+          } @else if (notificationPermission === 'unsupported') {
+            <span class="subtle-text">Browser alerts unavailable</span>
+          } @else {
+            <span class="subtle-text">Browser alerts blocked</span>
+          }
+        </div>
+        <p class="watchlist-note">Alerts are checked when you open a watched product and fresh lifecycle data reports a change; they do not run while the app is closed.</p>
+        @if (watchlistMessage) {
+          <p class="action-message" role="status">{{ watchlistMessage }}</p>
+        }
+        @if (notificationMessage) {
+          <p class="action-message" role="status">{{ notificationMessage }}</p>
+        }
+        @if (watchlist.length) {
+          <ul class="watchlist-items">
+            @for (item of watchlist; track item.productName) {
+              <li>
+                <a [routerLink]="['/software-versions', item.productName]">{{ item.productLabel }}</a>
+                <time [attr.datetime]="item.addedAt">Saved {{ formatChangeDate(item.addedAt) }}</time>
+                <button type="button" class="button button-secondary" (click)="removeWatchlistItem(item)">Remove</button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="subtle-text">Use the Watch buttons in the catalog or product page to build a stack list.</p>
+        }
+      </section>
+
+      @if (watchlist.length) {
+        <section class="stack-dashboard" aria-labelledby="stack-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="stack-heading">Stack risk &amp; upgrade planner</h2>
+              <p>Checks the latest listed cycle and identifies the next published EOL date for watched products.</p>
+            </div>
+            <button type="button" class="button button-secondary" [disabled]="stackRiskLoading" (click)="loadStackRisk()">
+              {{ stackRiskLoading ? 'Checking…' : 'Refresh stack risks' }}
+            </button>
+          </div>
+          @if (stackRiskError) {
+            <p class="notice notice-warning" role="alert">{{ stackRiskError }}</p>
+          }
+          @if (stackRiskLoading) {
+            <p class="subtle-text" role="status">Loading lifecycle data for watched products…</p>
+          }
+          @if (stackRiskItems.length) {
+            <div class="table-scroll">
+              <table class="stack-risk-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Latest cycle</th>
+                    <th scope="col">Lifecycle risk</th>
+                    <th scope="col">Next EOL date</th>
+                    <th scope="col">Upgrade candidate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of stackRiskItems; track item.productName) {
+                    <tr>
+                      <th scope="row"><a [routerLink]="['/software-versions', item.productName]">{{ item.productLabel }}</a></th>
+                      @if (item.error) {
+                        <td colspan="4">{{ item.error }}</td>
+                      } @else {
+                        <td>{{ item.latestCycle ?? 'Not reported' }}</td>
+                        <td>
+                          <span class="status-badge"
+                            [class.status-past]="item.latestEolStatus === 'past'"
+                            [class.status-soon]="item.latestEolStatus === 'soon'"
+                            [class.status-unknown]="item.latestEolStatus === 'unknown'">
+                            {{ eolStatusLabel(item.latestEolStatus) }}{{ item.stale ? ' · cached' : '' }}
+                          </span>
+                        </td>
+                        <td>{{ formatDate(item.nextEolDate) }}</td>
+                        <td>{{ item.upgradeTarget ?? 'No supported target reported' }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="planner-note">Upgrade candidates are lifecycle-based hints, not compatibility guarantees. Verify with official release guidance.</p>
+          }
+        </section>
+      }
 
       @if (recentChanges.length) {
         <section class="recent-changes" aria-labelledby="recent-changes-heading">
@@ -104,23 +222,38 @@
                 <h3>{{ group.label }} <span>{{ group.products.length }}</span></h3>
                 <div class="product-grid">
                   @for (product of group.products; track product.name) {
-                    <a class="product-card" [routerLink]="['/software-versions', product.name]">
-                      <span class="product-card-top">
-                        <strong>{{ product.label }}</strong>
-                        <span class="arrow" aria-hidden="true">↗</span>
-                      </span>
-                      <span class="product-slug">{{ product.name }}</span>
-                      @if (product.tags.length) {
-                        <span class="tag-list">
-                          @for (tag of product.tags.slice(0, 3); track tag) {
-                            <span class="tag">{{ tag }}</span>
-                          }
+                    <div class="product-card-wrap">
+                      <a class="product-card" [routerLink]="['/software-versions', product.name]">
+                        <span class="product-card-top">
+                          <strong>{{ product.label }}</strong>
+                          <span class="arrow" aria-hidden="true">↗</span>
                         </span>
-                      }
-                      <span class="card-meta">
-                        Last checked {{ formatDate(catalogLastChecked) }}
-                      </span>
-                    </a>
+                        <span class="product-slug">{{ product.name }}</span>
+                        @if (product.tags.length) {
+                          <span class="tag-list">
+                            @for (tag of product.tags.slice(0, 3); track tag) {
+                              <span class="tag">{{ tag }}</span>
+                            }
+                          </span>
+                        }
+                        @if (lifecycleSummary(product.name); as summary) {
+                          <span class="card-lifecycle">
+                            Latest {{ summary.latestCycle ?? 'unknown' }} ·
+                            {{ summary.hasLts === true ? 'LTS available' : summary.hasLts === false ? 'No LTS' : 'LTS unknown' }} ·
+                            {{ summary.isMaintained === true ? 'Maintained' : summary.isMaintained === false ? 'Not maintained' : 'Maintenance unknown' }}
+                          </span>
+                        }
+                        <span class="card-meta">Last checked {{ formatDate(catalogLastChecked) }}</span>
+                      </a>
+                      <button
+                        type="button"
+                        class="watch-toggle"
+                        [class.is-watching]="isWatchlisted(product.name)"
+                        [attr.aria-label]="(isWatchlisted(product.name) ? 'Remove ' : 'Add ') + product.label + (isWatchlisted(product.name) ? ' from' : ' to') + ' watchlist'"
+                        (click)="toggleWatchlist(product)">
+                        {{ isWatchlisted(product.name) ? 'Watching' : 'Watch' }}
+                      </button>
+                    </div>
                   }
                 </div>
               </section>
@@ -158,27 +291,69 @@
             </div>
             <div class="product-grid">
               @for (adapter of filteredAdapters; track adapter.name) {
-                <a class="product-card adapter-card" [routerLink]="['/software-versions', adapter.name]">
-                  <span class="product-card-top">
-                    <strong>{{ adapter.label }}</strong>
-                    <span class="product-badge">Additional product</span>
-                  </span>
-                  <span class="product-slug">{{ adapter.category | titlecase }}</span>
-                  @if (adapter.latestVersion) {
-                    <span class="adapter-version">Latest release: {{ adapter.latestVersion }}</span>
-                  }
-                  <span class="card-meta">
-                    @if (adapter.lastChecked) {
-                      <span>Last checked {{ formatDate(adapter.lastChecked) }}</span>
-                    } @else {
-                      <span>Last check unavailable</span>
+                <div class="product-card-wrap">
+                  <a class="product-card adapter-card" [routerLink]="['/software-versions', adapter.name]">
+                    <span class="product-card-top">
+                      <strong>{{ adapter.label }}</strong>
+                      <span class="product-badge">Additional product</span>
+                    </span>
+                    <span class="product-slug">{{ adapter.category | titlecase }}</span>
+                    @if (adapter.latestVersion) {
+                      <span class="adapter-version">Latest release: {{ adapter.latestVersion }}</span>
                     }
-                  </span>
-                </a>
+                    <span class="card-meta">
+                      @if (adapter.lastChecked) {
+                        <span>Last checked {{ formatDate(adapter.lastChecked) }}</span>
+                      } @else {
+                        <span>Last check unavailable</span>
+                      }
+                    </span>
+                  </a>
+                  <button
+                    type="button"
+                    class="watch-toggle"
+                    [class.is-watching]="isWatchlisted(adapter.name)"
+                    [attr.aria-label]="(isWatchlisted(adapter.name) ? 'Remove ' : 'Add ') + adapter.label + (isWatchlisted(adapter.name) ? ' from' : ' to') + ' watchlist'"
+                    (click)="toggleWatchlist(adapter)">
+                    {{ isWatchlisted(adapter.name) ? 'Watching' : 'Watch' }}
+                  </button>
+                </div>
               }
             </div>
           </section>
         }
+
+        <details class="compatibility-panel">
+          <summary>Angular, Node.js &amp; TypeScript compatibility</summary>
+          <p>Supported version ranges published by Angular; use these as a compatibility check before upgrading.</p>
+          <div class="table-scroll">
+            <table class="comparison-table">
+              <thead>
+                <tr>
+                  <th scope="col">Angular</th>
+                  <th scope="col">Node.js</th>
+                  <th scope="col">TypeScript</th>
+                  <th scope="col">RxJS</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of compatibilityRows; track row.angular) {
+                  <tr>
+                    <th scope="row">{{ row.angular }}</th>
+                    <td>{{ row.node }}</td>
+                    <td>{{ row.typescript }}</td>
+                    <td>{{ row.rxjs }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="provenance-note">
+            Verified {{ formatDate(compatibilityVerifiedAt) }} against
+            <a [href]="compatibilitySource" target="_blank" rel="noopener noreferrer">Angular's official version compatibility table ↗</a>.
+            Only currently supported Angular major versions are listed.
+          </p>
+        </details>
 
       }
     </section>
@@ -217,12 +392,58 @@
           </span>
         </div>
 
+        <div class="detail-watch-actions">
+          <button type="button" class="button button-secondary" (click)="toggleWatchlist(product)">
+            {{ isWatchlisted(product.name) ? 'Remove from watchlist' : 'Add to watchlist' }}
+          </button>
+          @if (notificationPermission === 'default') {
+            <button type="button" class="button button-secondary" (click)="enableBrowserAlerts()">Enable browser alerts</button>
+          }
+          @if (watchlistMessage) {
+            <p class="action-message" role="status">{{ watchlistMessage }}</p>
+          }
+          @if (notificationMessage) {
+            <p class="action-message" role="status">{{ notificationMessage }}</p>
+          }
+        </div>
+
         <div class="checked-line">
           <span>Last checked {{ formatDate(lastChecked) }}</span>
           @if (detailSourceUrl) {
             <a [href]="detailSourceUrl" target="_blank" rel="noopener noreferrer">{{ detailSourceLabel || 'Data source' }} ↗</a>
           }
         </div>
+
+        <section class="provenance-panel" aria-labelledby="provenance-heading">
+          <div class="provenance-heading">
+            <div>
+              <h2 id="provenance-heading">Source &amp; data coverage</h2>
+              <p>Source metadata applies to this product response.</p>
+            </div>
+            <span class="product-badge">{{ dataCoverage.label }} · {{ dataCoverage.percentage }}%</span>
+          </div>
+          <progress
+            class="coverage-progress"
+            [value]="dataCoverage.percentage"
+            max="100"
+            [attr.aria-label]="'Reported lifecycle field coverage: ' + dataCoverage.percentage + ' percent'"></progress>
+          <p>{{ dataCoverage.known }} of {{ dataCoverage.total }} lifecycle fields are reported across the listed cycles.</p>
+          <div class="source-links">
+            @if (detailSourceUrl) {
+              <a [href]="detailSourceUrl" target="_blank" rel="noopener noreferrer">{{ detailSourceLabel || 'Data source' }} ↗</a>
+            }
+            @if (product.links.html) {
+              <a [href]="product.links.html" target="_blank" rel="noopener noreferrer">Product page ↗</a>
+            }
+            @if (product.links.releasePolicy) {
+              <a [href]="product.links.releasePolicy" target="_blank" rel="noopener noreferrer">Release policy ↗</a>
+            }
+          </div>
+          <p class="provenance-note">
+            Coverage counts populated fields; it is not an accuracy or confidence guarantee. Missing values remain unknown.
+            @if (isDetailStale) { Cached data is being shown. }
+          </p>
+        </section>
 
         @if (productChange) {
           <p class="notice notice-info" role="status">
@@ -278,11 +499,28 @@
           }
         </section>
 
+        @if (upgradePlan; as plan) {
+          <section class="upgrade-plan" aria-labelledby="upgrade-plan-heading">
+            <div>
+              <h2 id="upgrade-plan-heading">Upgrade planning hint</h2>
+              <p>Latest listed cycle: <strong>{{ plan.latest }}</strong></p>
+              <p>{{ plan.note }}</p>
+            </div>
+            @if (plan.target) {
+              <div class="upgrade-target">
+                <span>Lifecycle-based candidate</span>
+                <strong>{{ plan.target }}</strong>
+              </div>
+            }
+          </section>
+        }
+
         <section class="lifecycle-actions detail-actions" aria-label="Share and export release data">
           <div class="action-buttons">
             <button type="button" class="button button-secondary" (click)="copyShareLink()">Share this view</button>
             <button type="button" class="button button-secondary" (click)="downloadReleaseData('csv')">Download CSV</button>
             <button type="button" class="button button-secondary" (click)="downloadReleaseData('json')">Download JSON</button>
+            <button type="button" class="button button-secondary" [disabled]="!hasFutureCalendarEvents" (click)="downloadCalendar()">Export calendar</button>
           </div>
           @if (shareMessage) {
             <p class="action-message" role="status">{{ shareMessage }}</p>
@@ -295,6 +533,9 @@
           }
           @if (exportMessage) {
             <p class="action-message" role="status">{{ exportMessage }}</p>
+          }
+          @if (calendarMessage) {
+            <p class="action-message" role="status">{{ calendarMessage }}</p>
           }
         </section>
 

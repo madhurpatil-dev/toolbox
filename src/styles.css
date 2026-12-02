@@ -1060,3 +1060,150 @@ mat-card {
   .lifecycle-page .release-filters { width: 100%; }
   .lifecycle-page .release-filters .select-control { flex: 1 1 9rem; }
 }
+
+.lifecycle-page .catalog-filters {
+  grid-template-columns: minmax(200px, 1fr) repeat(2, minmax(150px, 0.45fr));
+}
+.lifecycle-page .catalog-data-note,
+.lifecycle-page .watchlist-note,
+.lifecycle-page .planner-note,
+.lifecycle-page .provenance-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+.lifecycle-page .catalog-data-note { margin: -1.25rem 0 1.25rem; }
+.lifecycle-page .watchlist-panel,
+.lifecycle-page .stack-dashboard,
+.lifecycle-page .provenance-panel,
+.lifecycle-page .upgrade-plan,
+.lifecycle-page .compatibility-panel {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.lifecycle-page .watchlist-panel .section-heading,
+.lifecycle-page .stack-dashboard .section-heading,
+.lifecycle-page .provenance-heading { align-items: center; }
+.lifecycle-page .watchlist-note,
+.lifecycle-page .planner-note,
+.lifecycle-page .provenance-note { margin: 0.5rem 0; }
+.lifecycle-page .watchlist-items {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lifecycle-page .watchlist-items li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.lifecycle-page .watchlist-items a,
+.lifecycle-page .stack-risk-table a { color: var(--brand-strong); font-weight: 700; }
+.lifecycle-page .watchlist-items time { color: var(--muted); font-size: 0.75rem; }
+.lifecycle-page .product-card-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.lifecycle-page .product-card-wrap .product-card { flex: 1; padding-bottom: 3rem; }
+.lifecycle-page .watch-toggle {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--brand-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lifecycle-page .watch-toggle.is-watching {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.lifecycle-page .card-lifecycle { color: var(--muted); font-size: 0.73rem; line-height: 1.4; }
+.lifecycle-page .stack-risk-table {
+  min-width: 42rem;
+  width: 100%;
+  border-collapse: collapse;
+}
+.lifecycle-page .stack-risk-table th,
+.lifecycle-page .stack-risk-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.lifecycle-page .provenance-heading { display: flex; justify-content: space-between; gap: 1rem; }
+.lifecycle-page .provenance-heading h2,
+.lifecycle-page .upgrade-plan h2 { margin-bottom: 0.25rem; font-size: 1.1rem; }
+.lifecycle-page .provenance-heading p,
+.lifecycle-page .upgrade-plan p { margin-bottom: 0.5rem; color: var(--muted); }
+.lifecycle-page .coverage-progress {
+  display: block;
+  width: 100%;
+  height: 0.6rem;
+  margin: 0.75rem 0;
+  accent-color: var(--brand);
+}
+.lifecycle-page .provenance-panel > p:not(.provenance-note) { color: var(--ink); font-size: 0.875rem; }
+.lifecycle-page .source-links { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin: 0.75rem 0; }
+.lifecycle-page .source-links a,
+.lifecycle-page .provenance-note a { color: var(--brand-strong); font-weight: 650; }
+.lifecycle-page .upgrade-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.lifecycle-page .upgrade-plan p:last-child { margin-bottom: 0; }
+.lifecycle-page .upgrade-target {
+  display: grid;
+  flex: none;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--brand-soft);
+}
+.lifecycle-page .upgrade-target span { color: var(--muted); font-size: 0.75rem; }
+.lifecycle-page .compatibility-panel summary { color: var(--ink); font-weight: 700; cursor: pointer; }
+.lifecycle-page .compatibility-panel > p { margin: 0.75rem 0; color: var(--muted); }
+.lifecycle-page .detail-watch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.lifecycle-page .detail-watch-actions .action-message { flex-basis: 100%; }
+
+@media (min-width: 1000px) {
+  .lifecycle-page .catalog-filters {
+    grid-template-columns: minmax(200px, 1fr) repeat(4, minmax(125px, 0.42fr));
+  }
+}
+@media (max-width: 700px) {
+  .lifecycle-page .catalog-filters { grid-template-columns: 1fr; }
+  .lifecycle-page .watchlist-panel,
+  .lifecycle-page .stack-dashboard,
+  .lifecycle-page .provenance-panel,
+  .lifecycle-page .upgrade-plan,
+  .lifecycle-page .compatibility-panel { padding: 1rem; }
+  .lifecycle-page .watchlist-items li { grid-template-columns: 1fr auto; }
+  .lifecycle-page .watchlist-items time { grid-column: 1; }
+  .lifecycle-page .watchlist-items button { grid-column: 2; grid-row: 1 / span 2; }
+  .lifecycle-page .upgrade-plan { align-items: stretch; flex-direction: column; }
+  .lifecycle-page .upgrade-target { align-self: flex-start; }
+}

@@ -191,4 +191,60 @@ describe('SoftwareLifecycleService', () => {
     expect(change?.changes).toContain('24: latest build changed from 24.0.0 to 24.0.1');
     expect(service.getRecentChanges()).toEqual([change]);
   });
+
+  it('stores and removes watched products in browser-local storage', () => {
+    const item: ProductSummary = {
+      name: 'nodejs',
+      label: 'Node.js',
+      category: 'lang',
+      tags: [],
+      aliases: [],
+    };
+
+    expect(service.toggleWatchlist(item).status).toBe('added');
+    expect(service.getWatchlistState().items.map((entry) => entry.productName)).toEqual(['nodejs']);
+    expect(service.toggleWatchlist(item).status).toBe('removed');
+    expect(service.getWatchlistState().items).toEqual([]);
+  });
+
+  it('caps the browser-local watchlist at twelve products', () => {
+    const products = Array.from({ length: 13 }, (_, index): ProductSummary => ({
+      name: `runtime-${index}`,
+      label: `Runtime ${index}`,
+      category: 'lang',
+      tags: [],
+      aliases: [],
+    }));
+
+    products.slice(0, 12).forEach((item) => {
+      expect(service.toggleWatchlist(item).status).toBe('added');
+    });
+    expect(service.toggleWatchlist(products[12]).status).toBe('limit');
+    expect(service.getWatchlistState().items).toHaveLength(12);
+  });
+
+  it('exposes local lifecycle summaries for catalog sorting and filtering', () => {
+    const details = productDetails('24.0.1');
+    details.releases[0].isMaintained = true;
+    service.recordProductSnapshot(details, false);
+
+    expect(service.getProductLifecycleSummaries()).toEqual([expect.objectContaining({
+      productName: 'nodejs',
+      latestCycle: '24',
+      hasLts: true,
+      isMaintained: true,
+      latestEolStatus: 'supported',
+      nextEolDate: '2028-04-30',
+    })]);
+  });
+
+  it('ignores catalog summaries from expired local snapshots', () => {
+    service.recordProductSnapshot(productDetails('24.0.1'), false);
+    const key = 'everydaystack-software-lifecycle-v1:history:nodejs';
+    const snapshot = JSON.parse(localStorage.getItem(key)!) as { savedAt: number };
+    snapshot.savedAt = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    localStorage.setItem(key, JSON.stringify(snapshot));
+
+    expect(service.getProductLifecycleSummaries()).toEqual([]);
+  });
 });
