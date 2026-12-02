@@ -18,7 +18,7 @@
       <div class="catalog-heading">
         <div>
           <h2>Browse the catalog</h2>
-          <p>Every product listed by the endoflife.date API, with separately identified official-source additions.</p>
+          <p>Browse listed products alongside additional products with verified release information.</p>
         </div>
         @if (!isCatalogLoading && !catalogError) {
           <span class="result-count">{{ filteredProducts.length }} products</span>
@@ -84,8 +84,8 @@
                           }
                         </span>
                       }
-                      <span class="card-source">
-                        {{ catalogSourceLabel }} · checked {{ formatDate(catalogLastChecked) }}
+                      <span class="card-meta">
+                        Last checked {{ formatDate(catalogLastChecked) }}
                       </span>
                     </a>
                   }
@@ -116,30 +116,29 @@
           <section class="adapter-section" aria-labelledby="adapter-title">
             <div class="section-heading">
               <div>
-                <h2 id="adapter-title">Official-source additions</h2>
-                <p>Kept separate from the API catalog. Any unsupported lifecycle fields are shown as unknown.</p>
+                <h2 id="adapter-title">Additional products</h2>
+                <p>Shown separately from catalog products; unreported lifecycle fields stay unknown.</p>
               </div>
               @if (isAdaptersLoading) {
-                <span class="subtle-text">Checking official sources…</span>
+                <span class="subtle-text">Checking additional products…</span>
               }
             </div>
             <div class="product-grid">
               @for (adapter of filteredAdapters; track adapter.name) {
-                <a class="product-card adapter-card" [routerLink]="['/software-versions', adapter.name]" [queryParams]="{ source: 'official' }">
+                <a class="product-card adapter-card" [routerLink]="['/software-versions', adapter.name]">
                   <span class="product-card-top">
                     <strong>{{ adapter.label }}</strong>
-                    <span class="source-badge">Official source</span>
+                    <span class="product-badge">Additional product</span>
                   </span>
                   <span class="product-slug">{{ adapter.category | titlecase }}</span>
                   @if (adapter.latestVersion) {
                     <span class="adapter-version">Latest release: {{ adapter.latestVersion }}</span>
                   }
-                  <span class="card-source">
-                    <span>{{ adapter.sourceLabel }}</span>
+                  <span class="card-meta">
                     @if (adapter.lastChecked) {
-                      <span> · checked {{ formatDate(adapter.lastChecked) }}</span>
+                      <span>Last checked {{ formatDate(adapter.lastChecked) }}</span>
                     } @else {
-                      <span> · check unavailable</span>
+                      <span>Last check unavailable</span>
                     }
                   </span>
                 </a>
@@ -148,12 +147,6 @@
           </section>
         }
 
-        @if (catalogSourceUrl) {
-          <p class="catalog-source">
-            Catalog source: <a [href]="catalogSourceUrl" target="_blank" rel="noopener noreferrer">{{ catalogSourceLabel }}</a>
-            · last checked {{ formatDate(catalogLastChecked) }}
-          </p>
-        }
       }
     </section>
   } @else {
@@ -172,7 +165,7 @@
     } @else if (product) {
       <section class="product-detail" aria-labelledby="lifecycle-title">
         @if (isDetailStale) {
-          <p class="notice notice-warning" role="status">Showing cached data. The live source could not be checked.</p>
+          <p class="notice notice-warning" role="status">Showing cached data. A live update was unavailable.</p>
         }
         <div class="detail-title-row">
           <div>
@@ -186,15 +179,12 @@
               </div>
             }
           </div>
-          <span class="source-badge" [class.adapter-badge]="detailIsAdapter">
-            {{ detailIsAdapter ? 'Official-source adapter' : 'endoflife.date API' }}
+          <span class="product-badge" [class.adapter-badge]="detailIsAdapter">
+            {{ detailIsAdapter ? 'Additional product' : 'Catalog product' }}
           </span>
         </div>
 
-        <div class="source-line">
-          <span>Source:</span>
-          <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ sourceLabel }}</a>
-          <span class="source-separator">·</span>
+        <div class="checked-line">
           <span>Last checked {{ formatDate(lastChecked) }}</span>
         </div>
 
@@ -202,7 +192,7 @@
           <div class="section-heading">
             <div>
               <h2 id="summary-heading">Version overview</h2>
-              <p>Current releases are kept separate for each distribution and product tracked by the source.</p>
+              <p>Current releases are shown separately for each distribution and product.</p>
             </div>
           </div>
           <div class="summary-grid">
@@ -249,7 +239,7 @@
           <div class="section-heading">
             <div>
               <h2 id="release-heading">Release cycles</h2>
-              <p>{{ product.releases.length }} {{ product.releases.length === 1 ? 'cycle' : 'cycles' }} provided by {{ sourceLabel }}.</p>
+              <p>{{ product.releases.length }} {{ product.releases.length === 1 ? 'cycle' : 'cycles' }} available.</p>
             </div>
           </div>
           @if (product.releases.length) {
@@ -308,7 +298,7 @@
           } @else {
             <div class="empty-state" role="status">
               <h3>No release cycles listed</h3>
-              <p>{{ detailIsAdapter ? 'This official source does not currently list stable releases.' : 'The API returned no release-cycle data for this product.' }}</p>
+              <p>{{ detailIsAdapter ? 'No stable releases are currently listed for this additional product.' : 'No release-cycle data is currently listed for this product.' }}</p>
             </div>
           }
         </section>

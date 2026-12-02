@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { combineLatest } from 'rxjs';
 import {
   LifecycleResult,
   OfficialAdapterSummary,
@@ -41,11 +40,7 @@ export class SoftwareLifecycleComponent {
   adapters: OfficialAdapterSummary[] = [];
   product: ProductDetails | null = null;
   latestRelease: ReleaseCycle | null = null;
-  sourceLabel = '';
-  sourceUrl = '';
   lastChecked = '';
-  catalogSourceLabel = '';
-  catalogSourceUrl = '';
   catalogLastChecked = '';
   catalogError = '';
   adapterError = '';
@@ -71,14 +66,14 @@ export class SoftwareLifecycleComponent {
     private readonly cdr: ChangeDetectorRef,
     destroyRef: DestroyRef,
   ) {
-    combineLatest([this.route.paramMap, this.route.queryParamMap])
+    this.route.paramMap
       .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe(([params, query]) => {
+      .subscribe((params) => {
         const product = params.get('product');
         if (product === null) {
           this.loadCatalog();
         } else {
-          this.loadProduct(product, query.get('source') === 'official');
+          this.loadProduct(product);
         }
       });
   }
@@ -261,7 +256,7 @@ export class SoftwareLifecycleComponent {
 
   retryProduct(): void {
     const product = this.route.snapshot.paramMap.get('product');
-    if (product) this.loadProduct(product, this.route.snapshot.queryParamMap.get('source') === 'official');
+    if (product) this.loadProduct(product);
   }
 
   private matchesFilters(product: ProductSummary): boolean {
@@ -299,8 +294,6 @@ export class SoftwareLifecycleComponent {
         if (requestId !== this.requestId) return;
         this.products = result.value;
         this.isCatalogStale ||= result.stale;
-        this.catalogSourceLabel = result.sourceLabel;
-        this.catalogSourceUrl = result.sourceUrl;
         this.catalogLastChecked = result.lastChecked;
         this.isCatalogLoading = false;
         this.cdr.markForCheck();
@@ -324,7 +317,7 @@ export class SoftwareLifecycleComponent {
       },
       error: () => {
         if (requestId !== this.requestId) return;
-        this.adapterError = 'Official-source additions could not be checked.';
+        this.adapterError = 'Additional products could not be checked.';
         this.adapters = [];
         this.isAdaptersLoading = false;
         this.cdr.markForCheck();
@@ -332,7 +325,7 @@ export class SoftwareLifecycleComponent {
     });
   }
 
-  private loadProduct(productName: string, useOfficialAdapter: boolean): void {
+  private loadProduct(productName: string): void {
     const requestId = ++this.requestId;
     this.product = null;
     this.latestRelease = null;
@@ -347,29 +340,6 @@ export class SoftwareLifecycleComponent {
       this.detailError = 'This product link is invalid.';
       this.isDetailLoading = false;
       this.cdr.markForCheck();
-      return;
-    }
-
-    if (useOfficialAdapter) {
-      this.service.getOfficialAdapters().subscribe({
-        next: (result) => {
-          if (requestId !== this.requestId) return;
-          const adapter = result.value.find((item) => item.name === productName);
-          if (!adapter) {
-            this.detailError = 'No verified official-source adapter exists for this product.';
-            this.isDetailLoading = false;
-            this.cdr.markForCheck();
-            return;
-          }
-          this.loadAdapterProduct(adapter, requestId);
-        },
-        error: (error: unknown) => {
-          if (requestId !== this.requestId) return;
-          this.detailError = this.errorMessage(error, 'The official release source could not be loaded.');
-          this.isDetailLoading = false;
-          this.cdr.markForCheck();
-        },
-      });
       return;
     }
 
@@ -412,7 +382,7 @@ export class SoftwareLifecycleComponent {
         if (requestId !== this.requestId) return;
         this.detailError = this.errorMessage(
           error,
-          'This product is not in the catalog, and official sources could not be checked.',
+          'This product is not in the catalog, and additional product data could not be checked.',
         );
         this.isDetailLoading = false;
         this.cdr.markForCheck();
@@ -426,8 +396,6 @@ export class SoftwareLifecycleComponent {
         if (requestId !== this.requestId) return;
         this.product = result.value;
         this.latestRelease = result.value.releases[0] ?? null;
-        this.sourceLabel = result.sourceLabel;
-        this.sourceUrl = result.value.links.html ?? result.sourceUrl;
         this.lastChecked = result.lastChecked;
         this.detailIsAdapter = true;
         this.isDetailStale = result.stale || adapter.stale;
@@ -446,8 +414,6 @@ export class SoftwareLifecycleComponent {
 
   private setProductResult(result: LifecycleResult<ProductDetails>, requestId: number): void {
     this.product = result.value;
-    this.sourceLabel = result.sourceLabel;
-    this.sourceUrl = result.value.links.html ?? result.sourceUrl;
     this.lastChecked = result.lastChecked;
     this.detailIsAdapter = false;
     this.isDetailStale = result.stale;

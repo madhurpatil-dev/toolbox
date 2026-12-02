@@ -234,7 +234,7 @@ h1 {
   line-height: 1.35;
 }
 
-.card-source {
+.card-meta {
   margin-top: auto;
   color: #71818a;
   font-size: 0.69rem;
@@ -253,7 +253,7 @@ h1 {
   background: #fafffe;
 }
 
-.source-badge,
+.product-badge,
 .lts-badge,
 .status-badge {
   display: inline-flex;
@@ -268,7 +268,7 @@ h1 {
   line-height: 1.2;
 }
 
-.source-badge.adapter-badge {
+.product-badge.adapter-badge {
   background: #f0ebff;
   color: #5b3e9b;
 }
@@ -276,18 +276,6 @@ h1 {
 .adapter-version {
   color: #34444e;
   font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.catalog-source {
-  margin: 26px 0 0;
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.catalog-source a,
-.source-line a {
-  color: var(--accent-dark);
   font-weight: 650;
 }
 
@@ -420,18 +408,13 @@ h1 {
   margin-top: 10px;
 }
 
-.source-line {
+.checked-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
   padding: 15px 0 25px;
   color: var(--muted);
   font-size: 0.8rem;
-}
-
-.source-separator {
-  color: #a4afb4;
 }
 
 .summary-section,
