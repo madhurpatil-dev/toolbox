@@ -53,6 +53,14 @@ export class HomeComponent {
       category: 'Everyday',
     },
     {
+      title: 'Personal Emergency Card',
+      description: 'Create a private emergency card with a QR code, print-friendly layout, and encrypted local storage',
+      image: './assets/toolbox-icon.svg',
+      route: 'emergency-card',
+      color: '#c53030',
+      category: 'Everyday',
+    },
+    {
       title: 'Unit Converter',
       description: 'Convert length, mass, temperature, area, volume, speed, time, and data',
       image: './assets/toolbox-icon.svg',
