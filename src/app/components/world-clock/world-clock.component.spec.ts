@@ -10,7 +10,6 @@ describe('WorldClockComponent', () => {
     vi.setSystemTime(new Date('2024-01-01T23:59:59Z'));
     const component = new WorldClockComponent(
       {} as any,
-      {} as any,
       { markForCheck: vi.fn() } as any
     );
     component.timezone = 'Pacific/Kiritimati';
@@ -27,7 +26,6 @@ describe('WorldClockComponent', () => {
   it('filters locations by country name and clears search after selection', () => {
     const component = new WorldClockComponent(
       {} as any,
-      {} as any,
       { markForCheck: vi.fn() } as any
     );
     component.countrySearchControl.setValue('  united ');
@@ -41,6 +39,22 @@ describe('WorldClockComponent', () => {
     component.selectedCountryCode = 'US';
     component.onCountryChange();
     expect(component.countrySearchControl.value).toBe('');
+    component.ngOnDestroy();
+  });
+
+  it('updates the clock immediately from the selected IANA timezone', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2024-01-01T12:34:56Z'));
+    const component = new WorldClockComponent(
+      {} as any,
+      { markForCheck: vi.fn() } as any
+    );
+
+    component.selectedCountryCode = 'Asia/Kolkata';
+    component.onCountryChange();
+
+    expect(component.timezone).toBe('Asia/Kolkata');
+    expect(component.getFormattedTime()).toBe('06:04:56 PM');
     component.ngOnDestroy();
   });
 });
