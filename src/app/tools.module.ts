@@ -16,6 +16,7 @@ const routes: Routes = [
   { path: 'security-studio', loadChildren: () => import('./tools/security-studio.module').then((module) => module.SecurityStudioModule) },
   { path: 'resume-latex-studio', loadComponent: () => import('./components/resume-latex-studio/resume-latex-studio.component').then((module) => module.ResumeLatexStudioComponent) },
   { path: 'software-versions', loadChildren: () => import('./tools/software-lifecycle.module').then((module) => module.SoftwareLifecycleModule) },
+  { path: 'emergency-card', loadChildren: () => import('./tools/emergency-card.module').then((module) => module.EmergencyCardModule) },
 ];
 
 @NgModule({ imports: [RouterModule.forChild(routes)] })
