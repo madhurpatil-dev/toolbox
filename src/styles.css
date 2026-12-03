@@ -294,6 +294,23 @@ mat-card {
 }
 
 :root[data-theme='dark'] body { background: var(--canvas); color: var(--ink); }
+:root[data-theme='dark'] .lifecycle-page { --accent:var(--brand); --accent-dark:var(--brand-strong); --border:var(--line); --muted:var(--text-secondary); color:var(--ink); }
+:root[data-theme='dark'] .lifecycle-page h1, :root[data-theme='dark'] .lifecycle-page .catalog-heading h2, :root[data-theme='dark'] .lifecycle-page .section-heading h2, :root[data-theme='dark'] .lifecycle-page .product-group h3, :root[data-theme='dark'] .lifecycle-page .product-card-top strong, :root[data-theme='dark'] .lifecycle-page .error-state h3, :root[data-theme='dark'] .lifecycle-page .empty-state h3, :root[data-theme='dark'] .lifecycle-page .summary-value, :root[data-theme='dark'] .lifecycle-page .release-table tbody th { color:var(--ink); }
+:root[data-theme='dark'] .lifecycle-page .catalog, :root[data-theme='dark'] .lifecycle-page .product-detail, :root[data-theme='dark'] .lifecycle-page .product-card, :root[data-theme='dark'] .lifecycle-page .button-secondary, :root[data-theme='dark'] .lifecycle-page .search-control input, :root[data-theme='dark'] .lifecycle-page .select-control select { border-color:var(--line); background:var(--surface); color:var(--ink); }
+:root[data-theme='dark'] .lifecycle-page .catalog { box-shadow:var(--shadow-md); }
+:root[data-theme='dark'] .lifecycle-page .catalog-filters, :root[data-theme='dark'] .lifecycle-page .summary-card, :root[data-theme='dark'] .lifecycle-page .release-table thead th, :root[data-theme='dark'] .lifecycle-page .tag, :root[data-theme='dark'] .lifecycle-page .product-group h3 span, :root[data-theme='dark'] .lifecycle-page .status-badge.status-unknown { border-color:var(--line); background:var(--brand-soft); color:var(--ink); }
+:root[data-theme='dark'] .lifecycle-page .adapter-card, :root[data-theme='dark'] .lifecycle-page .summary-lts { border-color:var(--line); background:var(--surface); }
+:root[data-theme='dark'] .lifecycle-page .product-badge, :root[data-theme='dark'] .lifecycle-page .lts-badge, :root[data-theme='dark'] .lifecycle-page .status-badge { background:#173d32; color:#b9f3d6; }
+:root[data-theme='dark'] .lifecycle-page .product-badge.adapter-badge { background:#37275b; color:#e2d4ff; }
+:root[data-theme='dark'] .lifecycle-page .status-badge.status-past { background:#542d31; color:#ffd0cb; }
+:root[data-theme='dark'] .lifecycle-page .status-badge.status-soon { background:#4a3913; color:#ffe49a; }
+:root[data-theme='dark'] .lifecycle-page .release-table td, :root[data-theme='dark'] .lifecycle-page .adapter-version, :root[data-theme='dark'] .lifecycle-page .button-secondary, :root[data-theme='dark'] .lifecycle-page .tag { color:var(--ink); }
+:root[data-theme='dark'] .lifecycle-page .release-table th, :root[data-theme='dark'] .lifecycle-page .release-table td { border-bottom-color:var(--line); }
+:root[data-theme='dark'] .lifecycle-page .release-table tbody tr.row-eol { background:#382629; }
+:root[data-theme='dark'] .lifecycle-page .release-table tbody tr.row-soon { background:#3d331b; }
+:root[data-theme='dark'] .lifecycle-page .error-state { border-color:#7d4549; background:var(--error-soft); }
+:root[data-theme='dark'] .lifecycle-page .notice-warning { border-color:#7b6328; background:#3d331b; color:#ffe49a; }
+:root[data-theme='dark'] .lifecycle-page .notice-info { border-color:#43597b; background:#1d3047; color:#c9e2ff; }
 :root[data-theme='dark'] .site-header { background: rgba(14, 22, 35, .94); }
 :root[data-theme='dark'] .nav-links-v2 > a,
 :root[data-theme='dark'] .tools-trigger,

@@ -1,9 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { countries } from '../../constants/countries';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { WorldTimeService } from '../../services/world-service.service';
-import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FormControl } from '@angular/forms';
 
 @Component({
@@ -26,9 +23,10 @@ export class WorldClockComponent implements OnInit, OnDestroy {
   timezone: string = '';
 
   isLargeScreen: boolean = false;
+  readonly minuteTicks = Array.from({ length: 59 }, (_, index) => index + 1);
 
-  private countryChangeSubject = new Subject<string>();
-  private intervalId: any; // Store the interval ID
+  private intervalId: ReturnType<typeof setInterval> | null = null;
+  private initialTickId: ReturnType<typeof setTimeout> | null = null;
   private clockDate: Date | null = null;
 
   get filteredCountries(): typeof countries {
@@ -37,9 +35,8 @@ export class WorldClockComponent implements OnInit, OnDestroy {
   }
 
   constructor(
-    private worldTimeService: WorldTimeService,
     private breakpointObserver: BreakpointObserver,
-    private cdr: ChangeDetectorRef // Inject ChangeDetectorRef
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -48,19 +45,10 @@ export class WorldClockComponent implements OnInit, OnDestroy {
         this.isLargeScreen = result.matches;
       });
 
-    this.countryChangeSubject.pipe(
-      debounceTime(300), // Debounce user input
-      distinctUntilChanged() // Only emit if the value has changed
-    ).subscribe(countryCode => {
-      this.fetchTime(countryCode);
-    });
   }
 
   ngOnDestroy() {
-    // Clear the interval when the component is destroyed
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-    }
+    this.stopClock();
   }
 
   onCountryChange() {
@@ -69,27 +57,35 @@ export class WorldClockComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.countryChangeSubject.next(this.selectedCountryCode);
+    this.errorMessage = '';
+    this.timezone = this.selectedCountryCode;
+    this.updateClockFromTimezone();
+    this.startClock();
+    this.cdr.markForCheck();
   }
 
-  fetchTime(countryCode: string) {
-    this.worldTimeService.getTimeByCountry(countryCode)
-      .subscribe({
-        next: (data: any) => {
-          if (data.datetime) {
-            this.errorMessage = '';
-            this.processTime(data.datetime);
-            this.timezone = data.timezone;
-            this.cdr.markForCheck(); // Manually trigger change detection
-          } else {
-            this.errorMessage = 'Unexpected response from API';
-          }
-        },
-        error: (error) => {
-          this.errorMessage = 'Failed to fetch time. Please try again later.';
-          this.cdr.markForCheck(); // Manually trigger change detection
-        }
-      });
+  private updateClockFromTimezone(): void {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: this.timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts();
+      const value = (type: Intl.DateTimeFormatPartTypes): number =>
+        Number(parts.find((part) => part.type === type)?.value);
+
+      this.clockDate = new Date(Date.UTC(value('year'), value('month') - 1, value('day')));
+      this.hours = value('hour');
+      this.minutes = value('minute');
+      this.seconds = value('second');
+    } catch {
+      this.errorMessage = 'Unable to display time for this location.';
+    }
   }
 
   processTime(datetime: string) {
@@ -106,30 +102,36 @@ export class WorldClockComponent implements OnInit, OnDestroy {
   }
 
   startClock() {
-    // Clear the existing interval if it exists
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-    }
+    this.stopClock();
+    const delay = 1000 - new Date().getMilliseconds();
+    this.initialTickId = setTimeout(() => {
+      this.tickClock();
+      this.intervalId = setInterval(() => this.tickClock(), 1000);
+    }, delay);
+  }
 
-    // Start a new interval
-    this.intervalId = setInterval(() => {
-      this.seconds++;
-      if (this.seconds === 60) {
-        this.seconds = 0;
-        this.minutes++;
-      }
-      if (this.minutes === 60) {
-        this.minutes = 0;
-        this.hours++;
-      }
-      if (this.hours === 24) {
-        this.hours = 0;
-        if (this.clockDate) {
-          this.clockDate.setUTCDate(this.clockDate.getUTCDate() + 1);
-        }
-      }
-      this.cdr.markForCheck(); // Manually trigger change detection
-    }, 1000);
+  private stopClock(): void {
+    if (this.initialTickId !== null) clearTimeout(this.initialTickId);
+    if (this.intervalId !== null) clearInterval(this.intervalId);
+    this.initialTickId = null;
+    this.intervalId = null;
+  }
+
+  private tickClock(): void {
+    this.seconds++;
+    if (this.seconds === 60) {
+      this.seconds = 0;
+      this.minutes++;
+    }
+    if (this.minutes === 60) {
+      this.minutes = 0;
+      this.hours++;
+    }
+    if (this.hours === 24) {
+      this.hours = 0;
+      this.clockDate?.setUTCDate(this.clockDate.getUTCDate() + 1);
+    }
+    this.cdr.markForCheck();
   }
 
   getHourRotation(): string {
