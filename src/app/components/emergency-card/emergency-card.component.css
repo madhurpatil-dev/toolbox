@@ -10,21 +10,28 @@
 .card-form section + section { margin-top:var(--space-5); padding-top:var(--space-4); border-top:1px solid var(--line); }
 h2 { margin:0 0 var(--space-3); color:var(--ink); font-size:var(--type-lg); }
 mat-form-field { width:100%; }
+.photo-control { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); color:var(--muted); font-size:var(--type-sm); font-weight:650; }
+.photo-upload { display:inline-flex; align-items:center; min-height:36px; padding:0 var(--space-3); border:1px solid var(--brand); border-radius:var(--radius-sm); color:var(--brand); cursor:pointer; }
+.photo-control img { width:48px; height:48px; border-radius:50%; object-fit:cover; }
 .form-actions, .vault-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-3); }
 .vault-section p { color:var(--muted); line-height:1.5; }
 .preview-wrap { position:sticky; top:var(--space-4); min-height:360px; display:grid; place-items:center; background:var(--canvas); }
 .preview-empty { max-width:240px; text-align:center; color:var(--muted); }
 .preview-empty mat-icon { width:auto; height:auto; font-size:3.5rem; color:var(--subtle); }
-.emergency-card { width:100%; max-width:390px; padding:0 var(--space-4) var(--space-4); overflow:hidden; border:1px solid #b9c8df; border-radius:var(--radius-lg); background:#fff; color:#172033; box-shadow:var(--shadow-md); }
+.emergency-card { width:100%; max-width:600px; padding:0 var(--space-5) var(--space-5); overflow:hidden; border:1px solid #9eb7dc; border-radius:var(--radius-lg); background:#fff; color:#172033; box-shadow:var(--shadow-md); }
 .card-banner { margin:0 calc(-1 * var(--space-4)) var(--space-4); padding:var(--space-3) var(--space-4); display:flex; align-items:center; gap:var(--space-2); background:#c53030; color:#fff; font-weight:750; text-transform:uppercase; letter-spacing:.04em; font-size:.8rem; }
-.emergency-card h2 { color:#172033; font-size:1.5rem; }
+.card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); }
+.emergency-card h2 { color:#172033; font-size:1.7rem; }
+.profile-photo { width:94px; height:94px; flex:none; border:3px solid #fff; border-radius:50%; object-fit:cover; box-shadow:0 1px 5px rgb(16 24 40 / 30%); }
 .emergency-card strong { font-size:.78rem; color:#40506a; text-transform:uppercase; letter-spacing:.04em; }
 .emergency-card p { margin:.2rem 0 .8rem; white-space:pre-line; overflow-wrap:anywhere; line-height:1.4; }
 .emergency-card .blood { padding:var(--space-2); border-radius:var(--radius-sm); background:#fff0f0; color:#8e1d1d; }
 .emergency-card .blood strong { margin-right:var(--space-2); color:#8e1d1d; }
 .contact { padding-top:var(--space-2); border-top:1px solid #d9e1eb; }
 .contact p { margin-bottom:.25rem; }
-.emergency-card img { width:132px; height:132px; margin-top:var(--space-2); padding:4px; background:#fff; }
+.card-content { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:var(--space-4); align-items:end; }
+.qr-block { display:grid; justify-items:center; gap:4px; color:#40506a; font-size:.67rem; font-weight:650; text-align:center; }
+.qr-block img { width:172px; height:172px; padding:6px; background:#fff; image-rendering:pixelated; }
 @media (max-width:800px) { .card-layout { grid-template-columns:1fr; gap:var(--space-4); } .preview-wrap { position:static; } .card-form, .preview-wrap { padding:var(--space-4); } }
-@media (max-width:520px) { .form-actions button, .vault-actions button { width:100%; } }
-@media print { :host, .emergency-page, .tool-content { background:#fff !important; } .tool-header, .privacy-note, .message, .card-form { display:none !important; } .card-layout, .preview-wrap { display:block; margin:0; padding:0; border:0; box-shadow:none; background:#fff; } .emergency-card { max-width:none; box-shadow:none; } }
+@media (max-width:520px) { .form-actions button, .vault-actions button { width:100%; } .card-content { grid-template-columns:1fr; } .qr-block { justify-items:start; text-align:left; } }
+@media print { @page { size:A4; margin:16mm; } :host, .emergency-page, .tool-content { min-height:0 !important; background:#fff !important; } .tool-header, .privacy-note, .message, .card-form { display:none !important; } .card-layout, .preview-wrap { display:block; margin:0; padding:0; border:0; box-shadow:none; background:#fff; } .emergency-card { width:178mm; max-width:178mm; min-height:90mm; margin:0 auto; padding:0 10mm 10mm; border:1px solid #7898c8; border-radius:5mm; box-shadow:none; break-inside:avoid; } .card-banner { margin:0 -10mm 8mm; padding:5mm 10mm; font-size:10pt; } .emergency-card h2 { font-size:20pt; } .profile-photo { width:30mm; height:30mm; } .card-content { grid-template-columns:minmax(0, 1fr) 52mm; } .qr-block img { width:48mm; height:48mm; padding:2mm; } .qr-block { font-size:8pt; } }

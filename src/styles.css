@@ -1282,3 +1282,16 @@ mat-card {
   .lifecycle-page .upgrade-plan { align-items: stretch; flex-direction: column; }
   .lifecycle-page .upgrade-target { align-self: flex-start; }
 }
+
+@media print {
+  app-navbar,
+  app-footer,
+  .skip-link,
+  .route-progress {
+    display: none !important;
+  }
+
+  .app-main {
+    padding: 0 !important;
+  }
+}

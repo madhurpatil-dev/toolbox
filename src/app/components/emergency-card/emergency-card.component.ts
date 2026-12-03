@@ -4,7 +4,7 @@ import { EmergencyCardData, EmergencyCardStorageService } from '../../services/e
 
 const EMPTY_CARD: EmergencyCardData = {
   fullName: '', bloodGroup: '', allergies: '', medications: '', medicalNotes: '',
-  emergencyName: '', emergencyPhone: '', emergencyEmail: '',
+  emergencyName: '', emergencyPhone: '', emergencyEmail: '', photoDataUrl: '',
 };
 
 @Component({
@@ -58,7 +58,7 @@ export class EmergencyCardComponent implements OnInit {
     this.isWorking = true;
     try {
       this.qrDataUrl = await QRCode.toDataURL(this.qrPayload, {
-        width: 420, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#172033', light: '#ffffff' },
+        width: 720, margin: 3, errorCorrectionLevel: 'H', color: { dark: '#101828', light: '#ffffff' },
       });
       this.status = 'QR code generated. Anyone who scans it can read the included information.';
     } catch {
@@ -134,6 +134,37 @@ export class EmergencyCardComponent implements OnInit {
     link.click();
   }
 
+  async onPhotoSelected(event: Event): Promise<void> {
+    this.clearMessages();
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.error = 'Choose a JPG, PNG, or WebP photo.';
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      this.error = 'Choose a photo smaller than 8 MB.';
+      return;
+    }
+    this.isWorking = true;
+    try {
+      this.card.photoDataUrl = await this.resizePhoto(file);
+      this.status = 'Photo added to the card. It is processed only in this browser.';
+    } catch {
+      this.error = 'The selected photo could not be processed.';
+    } finally {
+      this.isWorking = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  removePhoto(): void {
+    this.card.photoDataUrl = '';
+    this.status = 'Photo removed from the card.';
+  }
+
   reset(): void {
     this.card = { ...EMPTY_CARD };
     this.qrDataUrl = '';
@@ -164,5 +195,26 @@ export class EmergencyCardComponent implements OnInit {
   private clearMessages(): void {
     this.status = '';
     this.error = '';
+  }
+
+  private resizePhoto(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      const sourceUrl = URL.createObjectURL(file);
+      image.onload = () => {
+        URL.revokeObjectURL(sourceUrl);
+        const size = Math.min(480, image.naturalWidth, image.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext('2d');
+        if (!context) return reject(new Error('Canvas unavailable'));
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      image.onerror = () => { URL.revokeObjectURL(sourceUrl); reject(new Error('Invalid image')); };
+      image.src = sourceUrl;
+    });
   }
 }

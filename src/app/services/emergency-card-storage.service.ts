@@ -9,6 +9,7 @@ export interface EmergencyCardData {
   emergencyName: string;
   emergencyPhone: string;
   emergencyEmail: string;
+  photoDataUrl: string;
 }
 
 interface EncryptedCard {
@@ -85,7 +86,7 @@ export class EmergencyCardStorageService {
     return {
       fullName: field('fullName'), bloodGroup: field('bloodGroup'), allergies: field('allergies'),
       medications: field('medications'), medicalNotes: field('medicalNotes'), emergencyName: field('emergencyName'),
-      emergencyPhone: field('emergencyPhone'), emergencyEmail: field('emergencyEmail'),
+      emergencyPhone: field('emergencyPhone'), emergencyEmail: field('emergencyEmail'), photoDataUrl: field('photoDataUrl'),
     };
   }
 

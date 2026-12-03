@@ -22,6 +22,15 @@
             <mat-label>Full name</mat-label>
             <input matInput name="fullName" [(ngModel)]="card.fullName" required maxlength="100" autocomplete="name" />
           </mat-form-field>
+          <div class="photo-control">
+            <span>Photo (optional)</span>
+            <label class="photo-upload" for="emergency-photo">Choose photo</label>
+            <input id="emergency-photo" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhotoSelected($event)" />
+            @if (card.photoDataUrl) {
+              <img [src]="card.photoDataUrl" alt="Selected profile photo" />
+              <button mat-button type="button" (click)="removePhoto()">Remove photo</button>
+            }
+          </div>
           <mat-form-field appearance="outline">
             <mat-label>Blood group</mat-label>
             <mat-select name="bloodGroup" [(ngModel)]="card.bloodGroup">
@@ -74,17 +83,17 @@
         </div>
 
         <section class="vault-section" aria-labelledby="vault-title">
-          <h2 id="vault-title">Encrypted local vault</h2>
-          <p>Save an encrypted copy on this device. You need the same passphrase to unlock it; it cannot be recovered.</p>
+          <h2 id="vault-title">Save securely on this device</h2>
+          <p>Optional: save this card for later on this browser. We lock it with a passphrase, so someone using this device cannot open your medical details without that passphrase.</p>
           <mat-form-field appearance="outline">
-            <mat-label>Passphrase</mat-label>
+            <mat-label>Create or enter your passphrase</mat-label>
             <input matInput type="password" name="passphrase" [(ngModel)]="passphrase" minlength="12" autocomplete="new-password" />
             <mat-hint>At least 12 characters</mat-hint>
           </mat-form-field>
           <div class="vault-actions">
-            <button mat-stroked-button type="button" (click)="saveEncrypted()" [disabled]="isWorking">Save encrypted copy</button>
+            <button mat-stroked-button type="button" (click)="saveEncrypted()" [disabled]="isWorking">Save securely</button>
             @if (hasSavedCard) {
-              <button mat-stroked-button type="button" (click)="unlockSavedCard()" [disabled]="isWorking">Unlock saved card</button>
+              <button mat-stroked-button type="button" (click)="unlockSavedCard()" [disabled]="isWorking">Open saved card</button>
               <button mat-button color="warn" type="button" (click)="clearSavedCard()">Remove saved card</button>
             }
           </div>
@@ -95,15 +104,21 @@
         @if (isReady) {
           <article class="emergency-card" id="emergency-print-card">
             <div class="card-banner"><mat-icon aria-hidden="true">medical_services</mat-icon> Emergency information</div>
-            <h2>{{ card.fullName }}</h2>
-            @if (card.bloodGroup) { <p class="blood"><strong>Blood group</strong> {{ card.bloodGroup }}</p> }
-            @if (card.allergies) { <div><strong>Allergies</strong><p>{{ card.allergies }}</p></div> }
-            @if (card.medications) { <div><strong>Medications</strong><p>{{ card.medications }}</p></div> }
-            @if (card.medicalNotes) { <div><strong>Notes</strong><p>{{ card.medicalNotes }}</p></div> }
-            @if (card.emergencyName || card.emergencyPhone || card.emergencyEmail) {
-              <div class="contact"><strong>Emergency contact</strong><p>{{ card.emergencyName }}</p><p>{{ card.emergencyPhone }}</p><p>{{ card.emergencyEmail }}</p></div>
-            }
-            @if (qrDataUrl) { <img [src]="qrDataUrl" alt="QR code containing selected emergency information" /> }
+            <div class="card-top">
+              <div><h2>{{ card.fullName }}</h2>@if (card.bloodGroup) { <p class="blood"><strong>Blood group</strong> {{ card.bloodGroup }}</p> }</div>
+              @if (card.photoDataUrl) { <img class="profile-photo" [src]="card.photoDataUrl" alt="{{ card.fullName }}" /> }
+            </div>
+            <div class="card-content">
+              <div class="card-details">
+                @if (card.allergies) { <div><strong>Allergies</strong><p>{{ card.allergies }}</p></div> }
+                @if (card.medications) { <div><strong>Medications</strong><p>{{ card.medications }}</p></div> }
+                @if (card.medicalNotes) { <div><strong>Notes</strong><p>{{ card.medicalNotes }}</p></div> }
+                @if (card.emergencyName || card.emergencyPhone || card.emergencyEmail) {
+                  <div class="contact"><strong>Emergency contact</strong><p>{{ card.emergencyName }}</p><p>{{ card.emergencyPhone }}</p><p>{{ card.emergencyEmail }}</p></div>
+                }
+              </div>
+              @if (qrDataUrl) { <div class="qr-block"><img [src]="qrDataUrl" alt="QR code containing selected emergency information" /><span>Scan for selected emergency details</span></div> }
+            </div>
           </article>
         } @else {
           <div class="preview-empty"><mat-icon aria-hidden="true">badge</mat-icon><p>Add the card holder’s name to preview the emergency card.</p></div>
