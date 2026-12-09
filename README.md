@@ -20,7 +20,7 @@ The WASM bindings are MIT-licensed. Tectonic and the bundled TeX files retain th
 
 ## Development server
 
-Use Node.js 26.14.0 or later. Run `npm start` for a dev server and navigate to `http://localhost:4200/`. The application automatically reloads when source files change.
+Use Node.js 26.15.0 or later. Run `npm start` for a dev server and navigate to `http://localhost:4200/`. The application automatically reloads when source files change.
 
 ## Code scaffolding
 
