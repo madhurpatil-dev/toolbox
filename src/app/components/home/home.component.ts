@@ -164,6 +164,30 @@ export class HomeComponent {
       color: '#087f8c',
       category: 'Developer',
     },
+    {
+      title: 'Hash & Checksum Studio',
+      description: 'Compute MD5, SHA-1, SHA-256, SHA-3, BLAKE2 and more for text and files locally',
+      image: './assets/toolbox-icon.svg',
+      route: 'hash-studio',
+      color: '#7e22ce',
+      category: 'Developer',
+    },
+    {
+      title: 'Encoding Studio',
+      description: 'Encode and decode Base64, Base32, Base58, Hex, URL, HTML entities, and JWT tokens',
+      image: './assets/toolbox-icon.svg',
+      route: 'encoding-studio',
+      color: '#4656d8',
+      category: 'Developer',
+    },
+    {
+      title: 'Meeting Planner',
+      description: 'Find overlapping working hours across timezones and export calendar invites',
+      image: './assets/toolbox-icon.svg',
+      route: 'meeting-planner',
+      color: '#087f8c',
+      category: 'World',
+    },
   ];
 
   constructor(readonly preferences: ToolPreferencesService) {}
