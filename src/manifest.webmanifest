@@ -1,6 +1,6 @@
 {
-  "name": "DailyWorkbench",
-  "short_name": "DailyWorkbench",
+  "name": "Workbench",
+  "short_name": "Workbench",
   "description": "Practical tools for text, images, security, conversions, and exploring the world.",
   "start_url": "/",
   "scope": "/",

@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "dailyworkbench": {
+    "workbench": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -23,7 +23,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/dailyworkbench",
+            "outputPath": "dist/workbench",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -96,10 +96,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "dailyworkbench:build:production"
+              "buildTarget": "workbench:build:production"
             },
             "development": {
-              "buildTarget": "dailyworkbench:build:development"
+              "buildTarget": "workbench:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -107,13 +107,13 @@
         "extract-i18n": {
           "builder": "@angular/build:extract-i18n",
           "options": {
-            "buildTarget": "dailyworkbench:build"
+            "buildTarget": "workbench:build"
           }
         },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "buildTarget": "dailyworkbench:build:development",
+            "buildTarget": "workbench:build:development",
             "tsConfig": "tsconfig.spec.json"
           }
         }

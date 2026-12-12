@@ -47,7 +47,7 @@ describe('SoftwareLifecycleService', () => {
   beforeEach(() => {
     for (let index = localStorage.length - 1; index >= 0; index -= 1) {
       const key = localStorage.key(index);
-      if (key?.startsWith('dailyworkbench-software-lifecycle-v1:')) {
+      if (key?.startsWith('workbench-software-lifecycle-v1:')) {
         localStorage.removeItem(key);
       }
     }
@@ -205,7 +205,7 @@ describe('SoftwareLifecycleService', () => {
 
   it('does not report newly tracked maintenance fields as product changes', () => {
     service.recordProductSnapshot(productDetails('24.0.0'), false);
-    const key = 'dailyworkbench-software-lifecycle-v1:history:nodejs';
+    const key = 'workbench-software-lifecycle-v1:history:nodejs';
     const snapshot = JSON.parse(localStorage.getItem(key)!) as {
       releases: Array<{ fields: Record<string, unknown> }>;
     };
@@ -220,7 +220,7 @@ describe('SoftwareLifecycleService', () => {
   });
 
   it('hides maintenance-field backfill noise from recent changes', () => {
-    localStorage.setItem('dailyworkbench-software-lifecycle-v1:recent-changes', JSON.stringify([{
+    localStorage.setItem('workbench-software-lifecycle-v1:recent-changes', JSON.stringify([{
       productName: 'nodejs',
       productLabel: 'Node.js',
       changedAt: new Date().toISOString(),
@@ -281,7 +281,7 @@ describe('SoftwareLifecycleService', () => {
 
   it('ignores catalog summaries from expired local snapshots', () => {
     service.recordProductSnapshot(productDetails('24.0.1'), false);
-    const key = 'dailyworkbench-software-lifecycle-v1:history:nodejs';
+    const key = 'workbench-software-lifecycle-v1:history:nodejs';
     const snapshot = JSON.parse(localStorage.getItem(key)!) as { savedAt: number };
     snapshot.savedAt = Date.now() - 31 * 24 * 60 * 60 * 1000;
     localStorage.setItem(key, JSON.stringify(snapshot));

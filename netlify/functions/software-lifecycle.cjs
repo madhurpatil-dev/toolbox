@@ -169,7 +169,7 @@ async function getAdapters() {
       {
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'DailyWorkbench-Software-Lifecycle',
+        'User-Agent': 'Workbench-Software-Lifecycle',
       },
     );
 
@@ -264,7 +264,7 @@ exports.handler = async (event) => {
       {
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'DailyWorkbench-Software-Lifecycle',
+        'User-Agent': 'Workbench-Software-Lifecycle',
       },
     );
 
