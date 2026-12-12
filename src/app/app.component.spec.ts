@@ -15,10 +15,10 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have as title 'EverydayStack'`, () => {
+  it(`should have as title 'DailyWorkbench'`, () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.title).toEqual('EverydayStack');
+    expect(app.title).toEqual('DailyWorkbench');
   });
 
   it('should render title', () => {

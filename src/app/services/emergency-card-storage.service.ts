@@ -19,7 +19,7 @@ interface EncryptedCard {
   ciphertext: string;
 }
 
-const STORAGE_KEY = 'everydaystack-emergency-card-v1';
+const STORAGE_KEY = 'dailyworkbench-emergency-card-v1';
 
 @Injectable({ providedIn: 'root' })
 export class EmergencyCardStorageService {
