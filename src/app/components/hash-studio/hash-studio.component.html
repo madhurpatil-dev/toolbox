@@ -1,0 +1,114 @@
+<div class="tool-page">
+  <main class="tool-content hash-page">
+    <header class="tool-header">
+      <span class="eyebrow">Local privacy utility</span>
+      <h1>Hash &amp; Checksum Studio</h1>
+      <p>Generate cryptographic hashes and file checksums locally in your browser.</p>
+    </header>
+
+    <!-- Algorithm Selector -->
+    <mat-card class="algorithm-card">
+      <mat-card-header>
+        <mat-card-title>Select Algorithm</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Hash Algorithm</mat-label>
+          <mat-select [(value)]="selectedAlgorithm" (selectionChange)="generateHash()">
+            @for (algo of algorithms; track algo.name) {
+              <mat-option [value]="algo.name">
+                <span class="algo-name">{{ algo.label }}</span>
+                <span class="algo-desc">{{ algo.description }}</span>
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <p class="algo-info" *ngIf="getAlgorithmDescription()">{{ getAlgorithmDescription() }}</p>
+      </mat-card-content>
+    </mat-card>
+
+    <div class="hash-grid">
+      <!-- Text Hashing -->
+      <mat-card class="hash-card">
+        <mat-card-header>
+          <mat-card-title>Text Hash</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Enter text to hash</mat-label>
+            <textarea matInput [(ngModel)]="inputText" rows="4" (ngModelChange)="generateHash()" placeholder="Type or paste text here..."></textarea>
+            <button mat-icon-button matSuffix type="button" (click)="clearInput()" aria-label="Clear input" *ngIf="inputText"><mat-icon>clear</mat-icon></button>
+          </mat-form-field>
+
+          @if (errorMessage) {
+            <div class="error-message">{{ errorMessage }}</div>
+          }
+
+          @if (hashResult) {
+            <div class="result-section">
+              <label class="result-label">Hash ({{ selectedAlgorithm }})</label>
+              <div class="result-row">
+                <input class="result-value" [value]="hashResult" readonly aria-label="Generated hash" />
+                <button type="button" mat-mini-fab (click)="copyHash('text')" aria-label="Copy hash"><mat-icon>content_copy</mat-icon></button>
+              </div>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <!-- File Hashing -->
+      <mat-card class="hash-card">
+        <mat-card-header>
+          <mat-card-title>File Checksum</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="file-drop-zone" (click)="fileInput.click()" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onFileDrop($event)">
+            <input #fileInput id="fileInput" type="file" (change)="onFileSelected($event)" style="display: none;" />
+            <mat-icon class="drop-icon">cloud_upload</mat-icon>
+            <p class="drop-text">Click or drag a file here to generate checksum</p>
+            <p class="drop-hint">Maximum file size: 100MB</p>
+          </div>
+
+          @if (inputFile) {
+            <div class="file-info">
+              <mat-icon>insert_drive_file</mat-icon>
+              <span class="file-name">{{ inputFile.name }}</span>
+              <span class="file-size">{{ formatFileSize(inputFile.size) }}</span>
+              <button type="button" mat-icon-button (click)="clearFile()" aria-label="Remove file"><mat-icon>close</mat-icon></button>
+            </div>
+          }
+
+          @if (fileErrorMessage) {
+            <div class="error-message">{{ fileErrorMessage }}</div>
+          }
+
+          @if (fileHashResult) {
+            <div class="result-section">
+              <label class="result-label">Checksum ({{ selectedAlgorithm }})</label>
+              <div class="result-row">
+                <input class="result-value" [value]="fileHashResult" readonly aria-label="File checksum" />
+                <button type="button" mat-mini-fab (click)="copyHash('file')" aria-label="Copy checksum"><mat-icon>content_copy</mat-icon></button>
+              </div>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Info Card -->
+    <mat-card class="info-card">
+      <mat-card-header>
+        <mat-card-title><mat-icon>info</mat-icon> About Hash Functions</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <ul>
+          <li><strong>MD5 &amp; SHA-1:</strong> Legacy algorithms, not cryptographically secure. Use only for compatibility or non-security checksums.</li>
+          <li><strong>SHA-256/384/512:</strong> Industry standard for digital signatures, certificates, and integrity verification.</li>
+          <li><strong>SHA-3 (Keccak):</strong> Latest NIST standard, different internal structure from SHA-2.</li>
+          <li><strong>BLAKE2:</strong> Faster than SHA-3, widely adopted (e.g., WireGuard, Argon2). BLAKE2b for 64-bit, BLAKE2s for 32-bit systems.</li>
+          <li><strong>All processing is local:</strong> Your data never leaves your browser.</li>
+        </ul>
+      </mat-card-content>
+    </mat-card>
+  </main>
+</div>
