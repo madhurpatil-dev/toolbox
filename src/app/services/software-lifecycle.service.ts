@@ -5,7 +5,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, tap, timeout } from 'rxjs/operators';
 
 const FUNCTION_ENDPOINT = '/.netlify/functions/software-lifecycle';
-const CACHE_PREFIX = 'everydaystack-software-lifecycle-v1:';
+const CACHE_PREFIX = 'dailyworkbench-software-lifecycle-v1:';
 const MAX_CACHE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type LifecycleValue = string | boolean | null;

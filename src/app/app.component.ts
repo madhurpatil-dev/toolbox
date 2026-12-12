@@ -12,7 +12,7 @@ import { ToolPreferencesService } from './services/tool-preferences.service';
     standalone: false
 })
 export class AppComponent {
-  title = 'EverydayStack';
+  title = 'DailyWorkbench';
   isNavigating = false;
 
   constructor(
